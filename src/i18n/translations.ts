@@ -1,0 +1,315 @@
+import type { CalculationWarningCode, ValidationErrorCode } from '../physics/calculator';
+import type { Language } from '../physics/urlState';
+
+export interface Translations {
+  appTitle: string;
+  appSubtitle: string;
+  copyLink: string;
+  copied: string;
+  reset: string;
+  langToggleLabel: string;
+
+  presetsLabel: string;
+  presetStandard: string;
+  presetFast: string;
+  presetHighRes: string;
+  presetWideBore: string;
+  presetMegabore: string;
+  presetNarrowBore: string;
+
+  carrierGasSection: string;
+  carrierGas: string;
+  optimumVelocityRange: string;
+  viscosityAtTemp: string;
+  velocityLow: string;
+  velocityOptimal: string;
+  velocityHigh: string;
+  velocityNone: string;
+
+  columnSection: string;
+  columnLength: string;
+  innerDiameter: string;
+  effectiveDiameterHint: string;
+  filmThickness: string;
+  ovenTemp: string;
+
+  pneumaticsSection: string;
+  pressureUnits: string;
+  outletPressure: string;
+  outletAtm: string;
+  outletVacuum: string;
+  outletCustom: string;
+  outletAbsLabel: string;
+  inletPressureGauge: string;
+  inletPressureAbsReadout: string;
+  outletFlow: string;
+  averageVelocity: string;
+  lockTooltipActive: string;
+  lockTooltipInactive: string;
+  lockedBadge: string;
+  refFlowLabel: string;
+
+  holdupTime: string;
+  minutes: string;
+  seconds: string;
+
+  splitSection: string;
+  splitVentFlow: string;
+  splitRatio: string;
+  splitRatioSub: string;
+  totalFlowReadout: string;
+
+  inletSection: string;
+  inletTemp: string;
+  inletLinerFlow: string;
+  columnFlowAtInlet: string;
+
+  purgeSection: string;
+  linerVolume: string;
+  suggestedPurgeTime: string;
+  purgeRuleNote: string;
+
+  advancedSettings: string;
+  referenceCondition: string;
+  refNtpDesc: string;
+  refStpDesc: string;
+  ambientPressure: string;
+  seaLevelBtn: string;
+  plateauBtn: string;
+
+  formulaReference: string;
+  formulaPoiseuilleTitle: string;
+  formulaVelocityTitle: string;
+  formulaHoldupTitle: string;
+  formulaLinerTitle: string;
+  formulaViscosityTitle: string;
+  formulaDisclaimer: string;
+  formulaRefNote: string;
+
+  errorPrefix: string;
+  warningPrefix: string;
+  errors: Record<ValidationErrorCode, string>;
+  warnings: Record<CalculationWarningCode, string>;
+
+  footerSource: string;
+  footerLicense: string;
+}
+
+const zh: Translations = {
+  appTitle: 'GC 压力流量计算器',
+  appSubtitle: '基于公开标准物理方程的毛细管气相色谱计算工具',
+  copyLink: '复制分享链接',
+  copied: '已复制链接',
+  reset: '重置默认',
+  langToggleLabel: 'EN',
+
+  presetsLabel: '常用柱规格',
+  presetStandard: '标准柱',
+  presetFast: '快速分析',
+  presetHighRes: '高分离度',
+  presetWideBore: '宽内径',
+  presetMegabore: '大口径',
+  presetNarrowBore: '细内径/质谱',
+
+  carrierGasSection: '载气与最佳线速度',
+  carrierGas: '载气',
+  optimumVelocityRange: '最佳线速度范围',
+  viscosityAtTemp: '当前柱温黏度',
+  velocityLow: '低于最佳范围',
+  velocityOptimal: '处于最佳范围',
+  velocityHigh: '高于最佳范围',
+  velocityNone: '无有效流动',
+
+  columnSection: '色谱柱参数与柱温',
+  columnLength: '柱长',
+  innerDiameter: '内径 (ID)',
+  effectiveDiameterHint: '有效内径 dₑff',
+  filmThickness: '膜厚 (df)',
+  ovenTemp: '柱温',
+
+  pneumaticsSection: '压力 / 流量 / 线速度联动',
+  pressureUnits: '压力单位',
+  outletPressure: '出口压力 (绝对值)',
+  outletAtm: '1 Atm',
+  outletVacuum: '真空',
+  outletCustom: '其他',
+  outletAbsLabel: '自定义出口绝压',
+  inletPressureGauge: '进样口压力 (表压)',
+  inletPressureAbsReadout: '绝压',
+  outletFlow: '出口流量',
+  averageVelocity: '平均线速度',
+  lockTooltipActive: '当前已锁定此项（修改柱温/柱规格时保持不变）',
+  lockTooltipInactive: '点击锁定此项（编辑时也会自动锁定）',
+  lockedBadge: '已锁定',
+  refFlowLabel: '标况',
+
+  holdupTime: '保持时间 / 死时间 (tₘ)',
+  minutes: '分钟',
+  seconds: '秒',
+
+  splitSection: '分流计算',
+  splitVentFlow: '分流出口流量',
+  splitRatio: '分流比',
+  splitRatioSub: '出口流量 / 柱流量',
+  totalFlowReadout: '柱流量 + 分流出口',
+
+  inletSection: '进样口衬管流量',
+  inletTemp: '进样口温度',
+  inletLinerFlow: '衬管实际体积流量',
+  columnFlowAtInlet: '进样口条件柱流量',
+
+  purgeSection: '建议不分流吹扫时间',
+  linerVolume: '衬管容积',
+  suggestedPurgeTime: '建议吹扫时间',
+  purgeRuleNote: '按 2× 衬管容积置换估算',
+
+  advancedSettings: '高级设置（标况与大气压）',
+  referenceCondition: '流量标况参考条件',
+  refNtpDesc: '25 °C (298.15 K), 101.325 kPa',
+  refStpDesc: '0 °C (273.15 K), 101.325 kPa',
+  ambientPressure: '当地环境大气压',
+  seaLevelBtn: '海平面 101.325 kPa',
+  plateauBtn: '高原 85.0 kPa',
+
+  formulaReference: '物理公式与参考条件说明',
+  formulaPoiseuilleTitle: '可压缩毛细管 Poiseuille 流动方程（标况体积流量）',
+  formulaVelocityTitle: '平均线速度（对真空 Pₒ = 0 无奇异点）',
+  formulaHoldupTitle: '死时间（保持时间）',
+  formulaLinerTitle: '衬管实际体积流量与建议不分流吹扫时间',
+  formulaViscosityTitle: '载气黏度模型（NIST 幂律 / Sutherland / Wilke 混合规则）',
+  formulaDisclaimer:
+    '本项目为完全独立的开源净室实现，基于公开教科书与 NIST 气体物性关联式编写，不包含任何仪器厂商的专有代码或数据库，计算结果可能与特定商业桌面软件存在约 ~1% 的合理模型差异。',
+  formulaRefNote: '有效内径 dₑff = d − 2·df；Pᵢ 与 Pₒ 均为绝对压力。',
+
+  errorPrefix: '参数无效',
+  warningPrefix: '提示',
+  errors: {
+    invalid_length: '柱长必须大于 0 m。',
+    invalid_diameter: '色谱柱内径必须大于 0 µm。',
+    invalid_film_thickness: '膜厚不能为负数。',
+    film_exceeds_radius: '两倍膜厚必须小于内径（2 × df < ID），否则有效内径 ≤ 0。',
+    invalid_oven_temp: '柱温必须高于绝对零度 (-273.15 °C)。',
+    invalid_inlet_temp: '进样口温度必须高于绝对零度 (-273.15 °C)。',
+    invalid_ambient_pressure: '当地大气压必须大于 0。',
+  },
+  warnings: {
+    insufficient_pressure_drop: '当前进样口绝对压力不高于出口绝对压力 (Pᵢ ≤ Pₒ)，流量与线速度为零。',
+  },
+
+  footerSource: '净室开源实现 · 纯前端本地计算',
+  footerLicense: 'MIT 协议',
+};
+
+const en: Translations = {
+  appTitle: 'GC Flow Calculator',
+  appSubtitle: 'Open-source capillary GC pressure & flow tool built on published physical equations',
+  copyLink: 'Copy Share Link',
+  copied: 'Link Copied',
+  reset: 'Reset Defaults',
+  langToggleLabel: '中文',
+
+  presetsLabel: 'Column Presets',
+  presetStandard: 'Standard',
+  presetFast: 'Fast GC',
+  presetHighRes: 'High Res',
+  presetWideBore: 'Wide-Bore',
+  presetMegabore: 'Megabore',
+  presetNarrowBore: 'Narrow / MS',
+
+  carrierGasSection: 'Carrier Gas & Optimum Velocity',
+  carrierGas: 'Carrier Gas',
+  optimumVelocityRange: 'Optimum Velocity Range',
+  viscosityAtTemp: 'Viscosity at Oven Temp',
+  velocityLow: 'Below Optimum',
+  velocityOptimal: 'In Optimum Range',
+  velocityHigh: 'Above Optimum',
+  velocityNone: 'No Flow',
+
+  columnSection: 'Column Dimensions & Oven',
+  columnLength: 'Length',
+  innerDiameter: 'Inner Diameter (ID)',
+  effectiveDiameterHint: 'Effective ID dₑff',
+  filmThickness: 'Film Thickness (df)',
+  ovenTemp: 'Oven Temperature',
+
+  pneumaticsSection: 'Pressure / Flow / Velocity Coupling',
+  pressureUnits: 'Pressure Units',
+  outletPressure: 'Outlet Pressure (absolute)',
+  outletAtm: '1 Atm',
+  outletVacuum: 'Vacuum',
+  outletCustom: 'Other',
+  outletAbsLabel: 'Custom Outlet Abs. Pressure',
+  inletPressureGauge: 'Inlet Pressure (gauge)',
+  inletPressureAbsReadout: 'Abs',
+  outletFlow: 'Outlet Flow',
+  averageVelocity: 'Average Velocity',
+  lockTooltipActive: 'Locked (held constant when oven temp or column changes)',
+  lockTooltipInactive: 'Click to lock this parameter (editing also locks it automatically)',
+  lockedBadge: 'Locked',
+  refFlowLabel: 'Ref',
+
+  holdupTime: 'Holdup Time (tₘ)',
+  minutes: 'min',
+  seconds: 's',
+
+  splitSection: 'Split Calculation',
+  splitVentFlow: 'Split Vent Flow',
+  splitRatio: 'Split Ratio',
+  splitRatioSub: 'vent flow / col flow',
+  totalFlowReadout: 'Column + Split Vent',
+
+  inletSection: 'Inlet Liner Flow',
+  inletTemp: 'Inlet Temperature',
+  inletLinerFlow: 'Actual Liner Flow',
+  columnFlowAtInlet: 'Col Flow at Inlet T/P',
+
+  purgeSection: 'Suggested Splitless Purge Time',
+  linerVolume: 'Liner Volume',
+  suggestedPurgeTime: 'Suggested Purge Time',
+  purgeRuleNote: 'Based on 2× liner volume sweep',
+
+  advancedSettings: 'Advanced Settings (Ref & Ambient)',
+  referenceCondition: 'Volumetric Flow Reference',
+  refNtpDesc: '25 °C (298.15 K), 101.325 kPa',
+  refStpDesc: '0 °C (273.15 K), 101.325 kPa',
+  ambientPressure: 'Local Ambient Pressure',
+  seaLevelBtn: 'Sea Level 101.325 kPa',
+  plateauBtn: 'Plateau 85.0 kPa',
+
+  formulaReference: 'Physical Equations & Reference Conditions',
+  formulaPoiseuilleTitle: 'Compressible Capillary Poiseuille Flow (Reference Flow)',
+  formulaVelocityTitle: 'Average Linear Velocity (Singularity-Free at Pₒ = 0)',
+  formulaHoldupTitle: 'Holdup (Dead) Time',
+  formulaLinerTitle: 'Actual Inlet Liner Flow & Suggested Splitless Purge Time',
+  formulaViscosityTitle: 'Carrier Gas Viscosity Models (NIST Power-Law / Sutherland / Wilke)',
+  formulaDisclaimer:
+    'This is an independent, clean-room open-source implementation derived from published textbook and NIST gas-property correlations. It contains no proprietary vendor code or databases, and values may differ by ~1% from specific commercial desktop tools.',
+  formulaRefNote: 'Effective inner diameter dₑff = d − 2·df; Pᵢ and Pₒ are absolute pressures.',
+
+  errorPrefix: 'Invalid Input',
+  warningPrefix: 'Notice',
+  errors: {
+    invalid_length: 'Column length must be greater than 0 m.',
+    invalid_diameter: 'Inner diameter must be greater than 0 µm.',
+    invalid_film_thickness: 'Film thickness cannot be negative.',
+    film_exceeds_radius: 'Twice the film thickness must be less than ID (2 × df < ID).',
+    invalid_oven_temp: 'Oven temperature must be above absolute zero (-273.15 °C).',
+    invalid_inlet_temp: 'Inlet temperature must be above absolute zero (-273.15 °C).',
+    invalid_ambient_pressure: 'Ambient pressure must be greater than 0.',
+  },
+  warnings: {
+    insufficient_pressure_drop: 'Inlet absolute pressure must exceed outlet absolute pressure (Pᵢ > Pₒ) for gas flow.',
+  },
+
+  footerSource: 'Clean-room open source · 100% client-side',
+  footerLicense: 'MIT License',
+};
+
+export const TRANSLATIONS: Record<Language, Translations> = { zh, en };
+
+export function detectDefaultLanguage(): Language {
+  if (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('zh')) {
+    return 'zh';
+  }
+  return 'en';
+}

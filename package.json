@@ -1,0 +1,33 @@
+{
+  "name": "gc-flow-calculator",
+  "version": "1.0.0",
+  "description": "Open-source capillary GC pressure, flow, linear velocity, holdup time, split, and liner flow calculator using published NIST/literature physical equations.",
+  "type": "module",
+  "private": false,
+  "license": "MIT",
+  "homepage": "https://sztuopenhardware.github.io/gc-flow-calculator/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sztuopenhardware/gc-flow-calculator.git"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "@vitejs/plugin-react": "^4.5.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4"
+  }
+}
