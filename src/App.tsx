@@ -41,7 +41,7 @@ import { DualFlowField } from './components/DualFlowField';
 import { VelocityGauge } from './components/VelocityGauge';
 import { AdvancedSettingsDrawer } from './components/AdvancedSettingsDrawer';
 import { FormulaReferenceCard } from './components/FormulaReferenceCard';
-import { MemsMetricsCard } from './components/MemsMetricsCard';
+import { MemsMetricsCard, PressureFlowRatioBox } from './components/MemsMetricsCard';
 
 function getInitialState() {
   const defaultLang = detectDefaultLanguage();
@@ -722,8 +722,12 @@ export function App() {
               </div>
             </section>
 
-            {inputs.geometry === 'rectangular' && (
+            {inputs.geometry === 'rectangular' ? (
               <MemsMetricsCard t={t} outputs={outputs} pressureUnit={inputs.pressureUnit} />
+            ) : (
+              <section className="card ratio-card" data-testid="circular-ratio-card">
+                <PressureFlowRatioBox t={t} outputs={outputs} pressureUnit={inputs.pressureUnit} />
+              </section>
             )}
 
             <section className="card">
