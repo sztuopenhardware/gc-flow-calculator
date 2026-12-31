@@ -30,15 +30,25 @@ export function FormulaReferenceCard({ t }: FormulaReferenceCardProps) {
           <div className="formula-item">
             <h4>{t.formulaPoiseuilleTitle}</h4>
             <pre className="formula-code">
-              F_ref = [π · d_eff⁴ · (P_i² − P_o²)] / [256 · η(T_c) · L · P_ref] · (T_ref / T_c)
+              F_ref = [K · A · (P_i² − P_o²)] / [2 · η(T_c) · L · P_ref] · (T_ref / T_c)
             </pre>
           </div>
 
           <div className="formula-item">
             <h4>{t.formulaVelocityTitle}</h4>
             <pre className="formula-code">
-              ū = [3 · d_eff² · (P_i² − P_o²)²] / [128 · η(T_c) · L · (P_i³ − P_o³)]
+              ū = [3 · K · (P_i² − P_o²)²] / [4 · η(T_c) · L · (P_i³ − P_o³)]
             </pre>
+          </div>
+
+          <div className="formula-item">
+            <h4>{t.formulaMemsTitle}</h4>
+            <pre className="formula-code">
+              {`a = min(w_eff, h_eff),  b = max(w_eff, h_eff),  A = w_eff · h_eff
+K = (a² / 12) · [1 − (192 / π⁵) · (a / b) · Σ tanh((2k+1)πb / 2a) / (2k+1)⁵]
+d_eq = (128 · K · A / π)^(1/4)`}
+            </pre>
+            <p className="formula-subnote">{t.formulaMemsNote}</p>
           </div>
 
           <div className="formula-item">

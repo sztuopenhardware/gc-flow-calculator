@@ -9,6 +9,7 @@ An open-source, clean-room web calculator for capillary gas chromatography (GC) 
 
 ## Features / 功能特性
 
+- **Circular Capillary & Rectangular MEMS Channels / 圆形毛细管与矩形 MEMS 柱双模式**：支持一键切换圆形毛细管柱与矩形截面 MEMS 气相色谱芯片（输入通道宽度 $w$、刻蚀深度 $h$ 与四壁均匀涂敷膜厚 $d_f$），采用二维泊松方程精确级数渗透率 $K$ 与真实截面积 $A = w_{\text{eff}} h_{\text{eff}}$ 原生求解，并自动展示等效圆管内径 $d_{\text{eq}}$、深宽比 $h/w$ 与表压流量比 $P_g / Q$（NTP/STP 双口径）。
 - **6 Carrier Gases / 6 种载气**：He、H₂、N₂、Ar/CH₄ (95:5)、Ar、Air，带最佳线速度区间可视化指示与当前柱温动态黏度显示。
 - **Explicit Lock + Smart Coupling / 显式锁定与三向联动**：进样口表压 ↔ 出口流量 ↔ 平均线速度实时双向计算；编辑任意一项自动锁定该项，也可手动点击锁图标切换，避免修改柱温时数值“乱跳”。
 - **Outlet Modes & Units / 出口压力与单位**：支持 `psi` / `kPa` / `bar` 无漂移切换，支持 `1 Atm`、`Vacuum`（GC-MS 真空无奇异点解）、`Other` 自定义绝对出口压力。
@@ -24,11 +25,13 @@ An open-source, clean-room web calculator for capillary gas chromatography (GC) 
 
 ## Physical Models / 物理模型与参考条件
 
-- **Effective Inner Diameter**: $d_{\text{eff}} = d - 2 d_f$
-- **Compressible Capillary Poiseuille Flow**:
-  $$F_{\text{ref}} = \frac{\pi \, d_{\text{eff}}^4 \, (P_i^2 - P_o^2)}{256 \, \eta(T_c) \, L \, P_{\text{ref}}} \cdot \frac{T_{\text{ref}}}{T_c}$$
-- **Average Linear Velocity** (singularity-free at $P_o = 0$):
-  $$\bar{u} = \frac{3 \, d_{\text{eff}}^2 \, (P_i^2 - P_o^2)^2}{128 \, \eta(T_c) \, L \, (P_i^3 - P_o^3)}$$
+- **Unified Compressible Poiseuille Flow**:
+  $$F_{\text{ref}} = \frac{K A \, (P_i^2 - P_o^2)}{2 \, \eta(T_c) \, L \, P_{\text{ref}}} \cdot \frac{T_{\text{ref}}}{T_c}$$
+- **Average Linear Velocity** (singularity-free at $P_o = 0$, true cross-sectional area $A$):
+  $$\bar{u} = \frac{3 \, K \, (P_i^2 - P_o^2)^2}{4 \, \eta(T_c) \, L \, (P_i^3 - P_o^3)}$$
+- **Circular Capillary**: $d_{\text{eff}} = d - 2 d_f$, $A = \pi d_{\text{eff}}^2 / 4$, $K = d_{\text{eff}}^2 / 32$
+- **Rectangular MEMS Channel** ($w_{\text{eff}} = w - 2 d_f$, $h_{\text{eff}} = h - 2 d_f$, $a = \min(w_{\text{eff}}, h_{\text{eff}})$, $b = \max(w_{\text{eff}}, h_{\text{eff}})$):
+  $$K = \frac{a^2}{12}\left[1 - \frac{192}{\pi^5}\frac{a}{b}\sum_{k=0}^{19}\frac{\tanh\!\left(\frac{(2k+1)\pi b}{2a}\right)}{(2k+1)^5}\right], \qquad d_{\text{eq}} = \left(\frac{128 K A}{\pi}\right)^{1/4}$$
 - **Holdup Time**: $t_M = L / \bar{u}$
 - **Gas Viscosity Models**:
   - He, H₂: NIST power-law fits anchored at $T_0 = 273.15\text{ K}$

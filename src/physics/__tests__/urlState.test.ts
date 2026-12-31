@@ -25,6 +25,7 @@ describe('URL state serialization', () => {
 
     const params = encodeStateToSearchParams(custom, 'en');
     expect(params.has('ref')).toBe(false);
+    expect(params.has('geo')).toBe(false);
 
     const decoded = decodeStateFromSearchParams(params.toString(), 'zh');
 
@@ -68,5 +69,34 @@ describe('URL state serialization', () => {
     expect(decoded.inputs.primaryLock).toBe(DEFAULT_INPUTS.primaryLock);
     expect(decoded.inputs.outletFlowMlMin).toBe(DEFAULT_INPUTS.outletFlowMlMin);
     expect(decoded.inputs.ovenTempC).toBe(150);
+  });
+
+  it('round-trips rectangular MEMS geometry parameters cleanly', () => {
+    const mems: CalculatorInputs = {
+      ...DEFAULT_INPUTS,
+      geometry: 'rectangular',
+      lengthM: 4.5,
+      widthUm: 95.6,
+      depthUm: 465.6,
+      filmUm: 0,
+      ovenTempC: 60,
+      pressureUnit: 'kPa',
+      outletFlowMlMin: 4.912,
+    };
+
+    const params = encodeStateToSearchParams(mems, 'zh');
+    expect(params.get('geo')).toBe('rect');
+    expect(params.get('w')).toBe('95.6');
+    expect(params.get('h')).toBe('465.6');
+    expect(params.has('id')).toBe(false);
+
+    const decoded = decodeStateFromSearchParams(params.toString(), 'en');
+    expect(decoded.inputs.geometry).toBe('rectangular');
+    expect(decoded.inputs.lengthM).toBe(4.5);
+    expect(decoded.inputs.widthUm).toBe(95.6);
+    expect(decoded.inputs.depthUm).toBe(465.6);
+    expect(decoded.inputs.filmUm).toBe(0);
+    expect(decoded.inputs.ovenTempC).toBe(60);
+    expect(decoded.inputs.pressureUnit).toBe('kPa');
   });
 });

@@ -5,11 +5,19 @@ import {
   calculateGC,
   stpToNtp,
   type CalculatorInputs,
+  type ColumnGeometry,
   type OutletPressureMode,
   type PrimaryLockMode,
   type SplitLockMode,
 } from './physics/calculator';
-import { RANGES, type ColumnPreset, type PressureUnit } from './physics/constants';
+import {
+  DEFAULT_CIRCULAR_GEOMETRY,
+  DEFAULT_MEMS_GEOMETRY,
+  RANGES,
+  type ColumnPreset,
+  type MemsPreset,
+  type PressureUnit,
+} from './physics/constants';
 import { GASES, GAS_ORDER, type GasId } from './physics/gases';
 import {
   PRESSURE_UNITS,
@@ -33,6 +41,7 @@ import { DualFlowField } from './components/DualFlowField';
 import { VelocityGauge } from './components/VelocityGauge';
 import { AdvancedSettingsDrawer } from './components/AdvancedSettingsDrawer';
 import { FormulaReferenceCard } from './components/FormulaReferenceCard';
+import { MemsMetricsCard } from './components/MemsMetricsCard';
 
 function getInitialState() {
   const defaultLang = detectDefaultLanguage();
@@ -48,6 +57,31 @@ export function App() {
   const [lang, setLang] = useState<Language>(initial.lang);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
+
+  // Cache geometry-specific dimensions so toggling Circular <-> MEMS never loses entries
+  const circularCacheRef = useRef({
+    lengthM:
+      initial.inputs.geometry === 'circular'
+        ? initial.inputs.lengthM
+        : DEFAULT_CIRCULAR_GEOMETRY.lengthM,
+    idUm: initial.inputs.idUm,
+    filmUm:
+      initial.inputs.geometry === 'circular'
+        ? initial.inputs.filmUm
+        : DEFAULT_CIRCULAR_GEOMETRY.filmUm,
+  });
+  const memsCacheRef = useRef({
+    lengthM:
+      initial.inputs.geometry === 'rectangular'
+        ? initial.inputs.lengthM
+        : DEFAULT_MEMS_GEOMETRY.lengthM,
+    widthUm: initial.inputs.widthUm,
+    depthUm: initial.inputs.depthUm,
+    filmUm:
+      initial.inputs.geometry === 'rectangular'
+        ? initial.inputs.filmUm
+        : DEFAULT_MEMS_GEOMETRY.filmUm,
+  });
 
   const t = TRANSLATIONS[lang];
   const outputs = useMemo(() => calculateGC(inputs), [inputs]);
@@ -185,11 +219,74 @@ export function App() {
     }));
   }, []);
 
-  const handleSelectPreset = useCallback((preset: ColumnPreset) => {
-    setInputs((prev) => ({
-      ...prev,
+  const handleSelectGeometry = useCallback((nextGeo: ColumnGeometry) => {
+    setInputs((prev) => {
+      if (prev.geometry === nextGeo) return prev;
+      if (prev.geometry === 'circular') {
+        circularCacheRef.current = {
+          lengthM: prev.lengthM,
+          idUm: prev.idUm,
+          filmUm: prev.filmUm,
+        };
+      } else {
+        memsCacheRef.current = {
+          lengthM: prev.lengthM,
+          widthUm: prev.widthUm,
+          depthUm: prev.depthUm,
+          filmUm: prev.filmUm,
+        };
+      }
+
+      if (nextGeo === 'rectangular') {
+        const c = memsCacheRef.current;
+        return {
+          ...prev,
+          geometry: 'rectangular',
+          lengthM: c.lengthM,
+          widthUm: c.widthUm,
+          depthUm: c.depthUm,
+          filmUm: c.filmUm,
+        };
+      }
+      const c = circularCacheRef.current;
+      return {
+        ...prev,
+        geometry: 'circular',
+        lengthM: c.lengthM,
+        idUm: c.idUm,
+        filmUm: c.filmUm,
+      };
+    });
+  }, []);
+
+  const handleSelectCircularPreset = useCallback((preset: ColumnPreset) => {
+    circularCacheRef.current = {
       lengthM: preset.lengthM,
       idUm: preset.idUm,
+      filmUm: preset.filmUm,
+    };
+    setInputs((prev) => ({
+      ...prev,
+      geometry: 'circular',
+      lengthM: preset.lengthM,
+      idUm: preset.idUm,
+      filmUm: preset.filmUm,
+    }));
+  }, []);
+
+  const handleSelectMemsPreset = useCallback((preset: MemsPreset) => {
+    memsCacheRef.current = {
+      lengthM: preset.lengthM,
+      widthUm: preset.widthUm,
+      depthUm: preset.depthUm,
+      filmUm: preset.filmUm,
+    };
+    setInputs((prev) => ({
+      ...prev,
+      geometry: 'rectangular',
+      lengthM: preset.lengthM,
+      widthUm: preset.widthUm,
+      depthUm: preset.depthUm,
       filmUm: preset.filmUm,
     }));
   }, []);
@@ -247,12 +344,23 @@ export function App() {
   }, [inputs, lang]);
 
   const handleReset = useCallback(() => {
+    circularCacheRef.current = { ...DEFAULT_CIRCULAR_GEOMETRY };
+    memsCacheRef.current = { ...DEFAULT_MEMS_GEOMETRY };
     setInputs(DEFAULT_INPUTS);
   }, []);
 
-  const effectiveIdLabel = outputs.valid
-    ? `${t.effectiveDiameterHint}: ${formatFixed(outputs.effectiveIdUm, 2)} µm`
-    : undefined;
+  const effectiveIdLabel =
+    outputs.valid && inputs.geometry === 'circular'
+      ? `${t.effectiveDiameterHint}: ${formatFixed(outputs.effectiveIdUm, 2)} µm`
+      : undefined;
+
+  const effectiveSectionLabel =
+    outputs.valid && inputs.geometry === 'rectangular'
+      ? `${t.effectiveSectionHint}: ${formatFixed(outputs.effectiveWidthUm, 1)} × ${formatFixed(outputs.effectiveDepthUm, 1)} µm`
+      : undefined;
+
+  const lengthRange = inputs.geometry === 'rectangular' ? RANGES.memsLengthM : RANGES.lengthM;
+  const lengthDecimals = inputs.geometry === 'rectangular' ? 2 : 1;
 
   return (
     <div className="page-shell">
@@ -267,10 +375,14 @@ export function App() {
 
         <ColumnPresetsBar
           t={t}
+          geometry={inputs.geometry}
           lengthM={inputs.lengthM}
           idUm={inputs.idUm}
+          widthUm={inputs.widthUm}
+          depthUm={inputs.depthUm}
           filmUm={inputs.filmUm}
-          onSelect={handleSelectPreset}
+          onSelectCircular={handleSelectCircularPreset}
+          onSelectMems={handleSelectMemsPreset}
         />
 
         {outputs.errors.length > 0 && (
@@ -338,32 +450,82 @@ export function App() {
             </section>
 
             <section className="card">
-              <h2 className="section-title">{t.columnSection}</h2>
+              <div className="card-header-row">
+                <h2 className="section-title">{t.columnSection}</h2>
+                <div className="segmented-inline" role="radiogroup" aria-label={t.columnSection}>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={inputs.geometry === 'circular'}
+                    className={`seg-btn ${inputs.geometry === 'circular' ? 'active' : ''}`}
+                    onClick={() => handleSelectGeometry('circular')}
+                  >
+                    {t.geoCircular}
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={inputs.geometry === 'rectangular'}
+                    className={`seg-btn ${inputs.geometry === 'rectangular' ? 'active' : ''}`}
+                    onClick={() => handleSelectGeometry('rectangular')}
+                  >
+                    {t.geoRectangular}
+                  </button>
+                </div>
+              </div>
               <div className="fields-stack">
                 <SliderNumberField
                   id="col-length"
                   label={t.columnLength}
                   unit="m"
                   value={inputs.lengthM}
-                  min={RANGES.lengthM.min}
-                  max={RANGES.lengthM.max}
-                  step={RANGES.lengthM.step}
-                  decimals={1}
+                  min={lengthRange.min}
+                  max={Math.max(lengthRange.max, Math.ceil(inputs.lengthM))}
+                  step={lengthRange.step}
+                  decimals={lengthDecimals}
                   onChange={(lengthM) => setInputs((prev) => ({ ...prev, lengthM }))}
                 />
 
-                <SliderNumberField
-                  id="col-id"
-                  label={t.innerDiameter}
-                  secondaryReadout={effectiveIdLabel}
-                  unit="µm"
-                  value={inputs.idUm}
-                  min={RANGES.idUm.min}
-                  max={RANGES.idUm.max}
-                  step={RANGES.idUm.step}
-                  decimals={0}
-                  onChange={(idUm) => setInputs((prev) => ({ ...prev, idUm }))}
-                />
+                {inputs.geometry === 'circular' ? (
+                  <SliderNumberField
+                    id="col-id"
+                    label={t.innerDiameter}
+                    secondaryReadout={effectiveIdLabel}
+                    unit="µm"
+                    value={inputs.idUm}
+                    min={RANGES.idUm.min}
+                    max={RANGES.idUm.max}
+                    step={RANGES.idUm.step}
+                    decimals={0}
+                    onChange={(idUm) => setInputs((prev) => ({ ...prev, idUm }))}
+                  />
+                ) : (
+                  <>
+                    <SliderNumberField
+                      id="mems-width"
+                      label={t.channelWidth}
+                      secondaryReadout={effectiveSectionLabel}
+                      unit="µm"
+                      value={inputs.widthUm}
+                      min={RANGES.widthUm.min}
+                      max={Math.max(RANGES.widthUm.max, Math.ceil(inputs.widthUm / 50) * 50)}
+                      step={RANGES.widthUm.step}
+                      decimals={1}
+                      onChange={(widthUm) => setInputs((prev) => ({ ...prev, widthUm }))}
+                    />
+                    <SliderNumberField
+                      id="mems-depth"
+                      label={t.channelDepth}
+                      unit="µm"
+                      value={inputs.depthUm}
+                      min={RANGES.depthUm.min}
+                      max={Math.max(RANGES.depthUm.max, Math.ceil(inputs.depthUm / 100) * 100)}
+                      step={RANGES.depthUm.step}
+                      decimals={1}
+                      onChange={(depthUm) => setInputs((prev) => ({ ...prev, depthUm }))}
+                    />
+                  </>
+                )}
 
                 <SliderNumberField
                   id="col-film"
@@ -371,7 +533,7 @@ export function App() {
                   unit="µm"
                   value={inputs.filmUm}
                   min={RANGES.filmUm.min}
-                  max={RANGES.filmUm.max}
+                  max={Math.max(RANGES.filmUm.max, Math.ceil(inputs.filmUm))}
                   step={RANGES.filmUm.step}
                   decimals={2}
                   onChange={(filmUm) => setInputs((prev) => ({ ...prev, filmUm }))}
@@ -543,7 +705,7 @@ export function App() {
                   <span>{t.holdupTime}</span>
                 </span>
                 <span className="hero-meta mono">
-                  {formatFixed(inputs.lengthM, 1)} m ÷ {formatFixed(outputs.averageVelocityCmS, 2)} cm/s
+                  {formatFixed(inputs.lengthM, lengthDecimals)} m ÷ {formatFixed(outputs.averageVelocityCmS, 2)} cm/s
                 </span>
               </div>
               <div className="hero-value-row">
@@ -553,12 +715,16 @@ export function App() {
                 <span className="hero-unit">{t.minutes}</span>
                 {outputs.holdupTimeSec !== null && (
                   <span className="hero-sub mono">
-                    ({formatFixed(outputs.holdupTimeSec, 1)} {t.seconds} ·{' '}
+                    ({formatFixed(outputs.holdupTimeSec, 2)} {t.seconds} ·{' '}
                     {formatDurationMinutesSeconds(outputs.holdupTimeSec)})
                   </span>
                 )}
               </div>
             </section>
+
+            {inputs.geometry === 'rectangular' && (
+              <MemsMetricsCard t={t} outputs={outputs} pressureUnit={inputs.pressureUnit} />
+            )}
 
             <section className="card">
               <div className="card-header-row">

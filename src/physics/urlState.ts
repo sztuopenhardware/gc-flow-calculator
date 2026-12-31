@@ -2,11 +2,17 @@ import {
   DEFAULT_INPUTS,
   stpToNtp,
   type CalculatorInputs,
+  type ColumnGeometry,
   type OutletPressureMode,
   type PrimaryLockMode,
   type SplitLockMode,
 } from './calculator';
-import { type PressureUnit, type ReferenceConditionId } from './constants';
+import {
+  DEFAULT_CIRCULAR_GEOMETRY,
+  DEFAULT_MEMS_GEOMETRY,
+  type PressureUnit,
+  type ReferenceConditionId,
+} from './constants';
 import { GAS_ORDER, type GasId } from './gases';
 import { PRESSURE_UNITS } from './units';
 
@@ -47,9 +53,17 @@ function roundParam(value: number, decimals = 6): string {
 export function encodeStateToSearchParams(inputs: CalculatorInputs, lang: Language): URLSearchParams {
   const params = new URLSearchParams();
   params.set('lang', lang);
+  if (inputs.geometry === 'rectangular') {
+    params.set('geo', 'rect');
+  }
   params.set('gas', inputs.gasId);
   params.set('L', roundParam(inputs.lengthM, 3));
-  params.set('id', roundParam(inputs.idUm, 2));
+  if (inputs.geometry === 'rectangular') {
+    params.set('w', roundParam(inputs.widthUm, 2));
+    params.set('h', roundParam(inputs.depthUm, 2));
+  } else {
+    params.set('id', roundParam(inputs.idUm, 2));
+  }
   params.set('df', roundParam(inputs.filmUm, 4));
   params.set('T', roundParam(inputs.ovenTempC, 2));
   params.set('u', inputs.pressureUnit);
@@ -85,6 +99,7 @@ export function decodeStateFromSearchParams(
   const params = typeof search === 'string' ? new URLSearchParams(search) : search;
 
   const lang = parseEnum<Language>(params.get('lang'), VALID_LANG, defaultLang);
+  const geometry: ColumnGeometry = params.get('geo') === 'rect' ? 'rectangular' : 'circular';
   const gasId = parseEnum<GasId>(params.get('gas'), GAS_ORDER, DEFAULT_INPUTS.gasId);
   const pressureUnit = parseEnum<PressureUnit>(params.get('u'), PRESSURE_UNITS, DEFAULT_INPUTS.pressureUnit);
   const legacyRef = parseEnum<ReferenceConditionId>(params.get('ref'), VALID_REF, 'NTP');
@@ -95,6 +110,11 @@ export function decodeStateFromSearchParams(
     DEFAULT_INPUTS.primaryLock,
   );
   const splitLock = parseEnum<SplitLockMode>(params.get('slock'), VALID_SPLIT_LOCK, DEFAULT_INPUTS.splitLock);
+
+  const defaultGeoLen =
+    geometry === 'rectangular' ? DEFAULT_MEMS_GEOMETRY.lengthM : DEFAULT_CIRCULAR_GEOMETRY.lengthM;
+  const defaultGeoFilm =
+    geometry === 'rectangular' ? DEFAULT_MEMS_GEOMETRY.filmUm : DEFAULT_CIRCULAR_GEOMETRY.filmUm;
 
   const rawOutletFlow = parseFiniteNumber(params.get('F'), DEFAULT_INPUTS.outletFlowMlMin, 0, 1000);
   const rawSplitVentFlow = parseFiniteNumber(
@@ -112,10 +132,13 @@ export function decodeStateFromSearchParams(
     legacyRef === 'STP' && hasExplicitSv ? stpToNtp(rawSplitVentFlow) : rawSplitVentFlow;
 
   const inputs: CalculatorInputs = {
+    geometry,
     gasId,
-    lengthM: parseFiniteNumber(params.get('L'), DEFAULT_INPUTS.lengthM, 0.01, 1000),
-    idUm: parseFiniteNumber(params.get('id'), DEFAULT_INPUTS.idUm, 1, 10000),
-    filmUm: parseFiniteNumber(params.get('df'), DEFAULT_INPUTS.filmUm, 0, 5000),
+    lengthM: parseFiniteNumber(params.get('L'), defaultGeoLen, 0.01, 1000),
+    idUm: parseFiniteNumber(params.get('id'), DEFAULT_CIRCULAR_GEOMETRY.idUm, 1, 10000),
+    widthUm: parseFiniteNumber(params.get('w'), DEFAULT_MEMS_GEOMETRY.widthUm, 1, 10000),
+    depthUm: parseFiniteNumber(params.get('h'), DEFAULT_MEMS_GEOMETRY.depthUm, 1, 10000),
+    filmUm: parseFiniteNumber(params.get('df'), defaultGeoFilm, 0, 5000),
     ovenTempC: parseFiniteNumber(params.get('T'), DEFAULT_INPUTS.ovenTempC, -270, 1000),
     pressureUnit,
     outletMode,

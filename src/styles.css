@@ -886,6 +886,36 @@ input {
   color: var(--text-muted);
 }
 
+/* MEMS core metrics card */
+.mems-card {
+  border-color: #bae6fd;
+  background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 68%);
+}
+
+.mems-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.mems-ratio-tile {
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px dashed var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.mems-ratio-values {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* Metrics tiles */
 .metric-pair {
   display: grid;
@@ -1156,6 +1186,10 @@ input {
   }
 
   .dual-flow-inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mems-metrics-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 

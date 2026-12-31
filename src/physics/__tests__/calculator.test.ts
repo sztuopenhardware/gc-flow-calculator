@@ -290,3 +290,138 @@ describe('GC pressure/flow physics calculator (dual NTP/STP)', () => {
     expect(noDrop.holdupTimeMin).toBeNull();
   });
 });
+
+describe('rectangular MEMS GC channel physics', () => {
+  it('matches the 4.5m x 95.6um x 465.6um He 60C 4.5 sccm STP reference benchmark', () => {
+    const out = calculateGC({
+      ...DEFAULT_INPUTS,
+      geometry: 'rectangular',
+      gasId: 'He',
+      lengthM: 4.5,
+      widthUm: 95.6,
+      depthUm: 465.6,
+      filmUm: 0,
+      ovenTempC: 60,
+      outletMode: 'atm',
+      ambientPressurePa: STD_ATM_PA,
+      primaryLock: 'flow',
+      outletFlowMlMin: stpToNtp(4.5),
+    });
+
+    expect(out.valid).toBe(true);
+    expect(out.errors).toHaveLength(0);
+    expect(out.geometry).toBe('rectangular');
+    expect(out.equivalentIdUm).toBeCloseTo(186.217, 2);
+    expect(out.aspectRatioHW).toBeCloseTo(465.6 / 95.6, 6);
+    expect(out.outletFlowStpMlMin).toBeCloseTo(4.5, 10);
+    expect(out.outletFlowNtpMlMin).toBeCloseTo(stpToNtp(4.5), 10);
+
+    // NIST He viscosity yields ~164.7 kPa(g) (23.89 psi) and t_M ~4.24 s
+    const gaugeKpa = out.inletPressureGaugePa / 1000;
+    expect(gaugeKpa).toBeGreaterThan(164.0);
+    expect(gaugeKpa).toBeLessThan(165.5);
+    expect(out.holdupTimeSec).not.toBeNull();
+    expect(out.holdupTimeSec!).toBeGreaterThan(4.15);
+    expect(out.holdupTimeSec!).toBeLessThan(4.35);
+
+    expect(out.pressureFlowRatioStpPaPerSccm).not.toBeNull();
+    expect(out.pressureFlowRatioStpPaPerSccm! / 1000).toBeCloseTo(gaugeKpa / 4.5, 8);
+    expect(out.pressureFlowRatioNtpPaPerMlMin! / 1000).toBeCloseTo(
+      gaugeKpa / out.outletFlowNtpMlMin,
+      8,
+    );
+  });
+
+  it('computes exact equivalent circular IDs for w = 94 / 84 / 74 um at h = 465.6 um', () => {
+    const expected: Array<[number, number]> = [
+      [94, 183.99],
+      [84, 169.76],
+      [74, 154.95],
+    ];
+    for (const [w, dEq] of expected) {
+      const out = calculateGC({
+        ...DEFAULT_INPUTS,
+        geometry: 'rectangular',
+        lengthM: 4.5,
+        widthUm: w,
+        depthUm: 465.6,
+        filmUm: 0,
+      });
+      expect(out.valid).toBe(true);
+      expect(Math.abs(out.equivalentIdUm - dEq)).toBeLessThan(0.02);
+    }
+  });
+
+  it('achieves < 1e-8 round-trip consistency across atm, vacuum, and custom outlets', () => {
+    const outletModes: OutletPressureMode[] = ['atm', 'vacuum', 'custom'];
+    for (const outletMode of outletModes) {
+      const base: CalculatorInputs = {
+        ...DEFAULT_INPUTS,
+        geometry: 'rectangular',
+        gasId: 'He',
+        lengthM: 4.5,
+        widthUm: 95.6,
+        depthUm: 465.6,
+        filmUm: 0,
+        ovenTempC: 60,
+        outletMode,
+        customOutletPressurePa: 50000,
+        primaryLock: 'flow',
+        outletFlowMlMin: 4.5,
+      };
+
+      const fromFlow = calculateGC(base);
+      const fromPressure = calculateGC({
+        ...base,
+        primaryLock: 'pressure',
+        inletPressureGaugePa: fromFlow.inletPressureGaugePa,
+      });
+      expect(relError(fromPressure.outletFlowNtpMlMin, fromFlow.outletFlowNtpMlMin)).toBeLessThan(1e-8);
+      expect(relError(fromPressure.averageVelocityCmS, fromFlow.averageVelocityCmS)).toBeLessThan(1e-8);
+
+      const fromVelocity = calculateGC({
+        ...base,
+        primaryLock: 'velocity',
+        averageVelocityCmS: fromFlow.averageVelocityCmS,
+      });
+      expect(relError(fromVelocity.inletPressureAbsPa, fromFlow.inletPressureAbsPa)).toBeLessThan(1e-8);
+      expect(relError(fromVelocity.outletFlowNtpMlMin, fromFlow.outletFlowNtpMlMin)).toBeLessThan(1e-8);
+    }
+  });
+
+  it('is symmetric under swapping width and depth and applies 4-wall film thickness deduction', () => {
+    const a = calculateGC({
+      ...DEFAULT_INPUTS,
+      geometry: 'rectangular',
+      lengthM: 4.5,
+      widthUm: 95.6,
+      depthUm: 465.6,
+      filmUm: 5,
+    });
+    const b = calculateGC({
+      ...DEFAULT_INPUTS,
+      geometry: 'rectangular',
+      lengthM: 4.5,
+      widthUm: 465.6,
+      depthUm: 95.6,
+      filmUm: 5,
+    });
+
+    expect(a.effectiveWidthUm).toBeCloseTo(85.6, 10);
+    expect(a.effectiveDepthUm).toBeCloseTo(455.6, 10);
+    expect(a.equivalentIdUm).toBeCloseTo(b.equivalentIdUm, 10);
+    expect(a.inletPressureGaugePa).toBeCloseTo(b.inletPressureGaugePa, 8);
+    expect(a.averageVelocityCmS).toBeCloseTo(b.averageVelocityCmS, 10);
+    expect(a.holdupTimeMin).toBeCloseTo(b.holdupTimeMin!, 10);
+
+    const tooThick = calculateGC({
+      ...DEFAULT_INPUTS,
+      geometry: 'rectangular',
+      widthUm: 95.6,
+      depthUm: 465.6,
+      filmUm: 50,
+    });
+    expect(tooThick.valid).toBe(false);
+    expect(tooThick.errors).toContain('film_exceeds_channel');
+  });
+});

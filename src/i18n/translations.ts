@@ -10,12 +10,29 @@ export interface Translations {
   langToggleLabel: string;
 
   presetsLabel: string;
+  memsPresetsLabel: string;
   presetStandard: string;
   presetFast: string;
   presetHighRes: string;
   presetWideBore: string;
   presetMegabore: string;
   presetNarrowBore: string;
+  memsPresetLab4p5: string;
+  memsPresetPlanA1: string;
+  memsPresetPlanA2: string;
+  memsPresetMed3p1: string;
+  memsPresetShort2p05: string;
+
+  geoCircular: string;
+  geoRectangular: string;
+  channelWidth: string;
+  channelDepth: string;
+  effectiveSectionHint: string;
+  memsCardTitle: string;
+  memsEquivId: string;
+  memsAspectRatio: string;
+  memsEffectiveSection: string;
+  memsPressureFlowRatio: string;
 
   carrierGasSection: string;
   carrierGas: string;
@@ -81,6 +98,8 @@ export interface Translations {
   formulaReference: string;
   formulaPoiseuilleTitle: string;
   formulaVelocityTitle: string;
+  formulaMemsTitle: string;
+  formulaMemsNote: string;
   formulaRefConversionTitle: string;
   formulaRefConversionNote: string;
   formulaHoldupTitle: string;
@@ -107,12 +126,29 @@ const zh: Translations = {
   langToggleLabel: 'EN',
 
   presetsLabel: '常用柱规格',
+  memsPresetsLabel: '常用 MEMS 芯片规格',
   presetStandard: '标准柱',
   presetFast: '快速分析',
   presetHighRes: '高分离度',
   presetWideBore: '宽内径',
   presetMegabore: '大口径',
   presetNarrowBore: '细内径/质谱',
+  memsPresetLab4p5: '芯片 4.5m',
+  memsPresetPlanA1: '方案 A-1',
+  memsPresetPlanA2: '方案 A-2',
+  memsPresetMed3p1: '中柱 3.1m',
+  memsPresetShort2p05: '短柱 2.05m',
+
+  geoCircular: '圆形毛细管',
+  geoRectangular: '矩形 MEMS 柱',
+  channelWidth: '通道宽度 (w)',
+  channelDepth: '刻蚀深度 (h)',
+  effectiveSectionHint: '有效截面',
+  memsCardTitle: 'MEMS 水力特征与压流比',
+  memsEquivId: '等效圆管内径 (dₑq)',
+  memsAspectRatio: '深宽比 (h / w)',
+  memsEffectiveSection: '基于扣减膜厚后的有效截面',
+  memsPressureFlowRatio: '当前工况表压流量比 (P_g / Q)',
 
   carrierGasSection: '载气与最佳线速度',
   carrierGas: '载气',
@@ -176,8 +212,10 @@ const zh: Translations = {
   plateauBtn: '高原 85.0 kPa',
 
   formulaReference: '物理公式与参考条件说明',
-  formulaPoiseuilleTitle: '可压缩毛细管 Poiseuille 流动方程（标况体积流量）',
-  formulaVelocityTitle: '平均线速度（对真空 Pₒ = 0 无奇异点）',
+  formulaPoiseuilleTitle: '统一可压缩 Poiseuille 流动方程（标况体积流量）',
+  formulaVelocityTitle: '平均线速度（对真空 Pₒ = 0 无奇异点，基于真实截面积）',
+  formulaMemsTitle: '矩形 MEMS 通道精确渗透率与等效圆管内径',
+  formulaMemsNote: '四壁均匀涂敷膜厚时 w_eff = w − 2·df、h_eff = h − 2·df；线速度与死时间直接采用真实截面积 A = w_eff · h_eff。圆形毛细管特例为 K = d_eff²/32、A = πd_eff²/4。',
   formulaRefConversionTitle: 'NTP 与 STP 双标况流量换算（均在 101.325 kPa 下）',
   formulaRefConversionNote: 'NTP (25 °C) 对应 GC Calculators 口径；STP (0 °C, sccm) 对应常见实验 MFC 标定口径。两者描述同一物理摩尔流量。',
   formulaHoldupTitle: '死时间（保持时间）',
@@ -192,8 +230,11 @@ const zh: Translations = {
   errors: {
     invalid_length: '柱长必须大于 0 m。',
     invalid_diameter: '色谱柱内径必须大于 0 µm。',
+    invalid_width: '矩形通道宽度必须大于 0 µm。',
+    invalid_depth: '矩形通道深度必须大于 0 µm。',
     invalid_film_thickness: '膜厚不能为负数。',
     film_exceeds_radius: '两倍膜厚必须小于内径（2 × df < ID），否则有效内径 ≤ 0。',
+    film_exceeds_channel: '两倍膜厚必须小于通道宽度与深度（2 × df < min(w, h)）。',
     invalid_oven_temp: '柱温必须高于绝对零度 (-273.15 °C)。',
     invalid_inlet_temp: '进样口温度必须高于绝对零度 (-273.15 °C)。',
     invalid_ambient_pressure: '当地大气压必须大于 0。',
@@ -215,12 +256,29 @@ const en: Translations = {
   langToggleLabel: '中文',
 
   presetsLabel: 'Column Presets',
+  memsPresetsLabel: 'MEMS Chip Presets',
   presetStandard: 'Standard',
   presetFast: 'Fast GC',
   presetHighRes: 'High Res',
   presetWideBore: 'Wide-Bore',
   presetMegabore: 'Megabore',
   presetNarrowBore: 'Narrow / MS',
+  memsPresetLab4p5: 'Chip 4.5m',
+  memsPresetPlanA1: 'Plan A-1',
+  memsPresetPlanA2: 'Plan A-2',
+  memsPresetMed3p1: 'Medium 3.1m',
+  memsPresetShort2p05: 'Short 2.05m',
+
+  geoCircular: 'Circular Capillary',
+  geoRectangular: 'Rectangular MEMS',
+  channelWidth: 'Channel Width (w)',
+  channelDepth: 'Etch Depth (h)',
+  effectiveSectionHint: 'Effective',
+  memsCardTitle: 'MEMS Geometry & Pressure/Flow Ratio',
+  memsEquivId: 'Equiv. Circular ID (dₑq)',
+  memsAspectRatio: 'Aspect Ratio (h / w)',
+  memsEffectiveSection: 'Based on film-adjusted cross section',
+  memsPressureFlowRatio: 'Gauge Pressure / Flow Ratio (P_g / Q)',
 
   carrierGasSection: 'Carrier Gas & Optimum Velocity',
   carrierGas: 'Carrier Gas',
@@ -284,8 +342,10 @@ const en: Translations = {
   plateauBtn: 'Plateau 85.0 kPa',
 
   formulaReference: 'Physical Equations & Reference Conditions',
-  formulaPoiseuilleTitle: 'Compressible Capillary Poiseuille Flow (Reference Flow)',
-  formulaVelocityTitle: 'Average Linear Velocity (Singularity-Free at Pₒ = 0)',
+  formulaPoiseuilleTitle: 'Unified Compressible Poiseuille Flow (Reference Flow)',
+  formulaVelocityTitle: 'Average Linear Velocity (Singularity-Free at Pₒ = 0, True Area)',
+  formulaMemsTitle: 'Rectangular MEMS Permeability & Equivalent Circular ID',
+  formulaMemsNote: 'With 4-wall uniform film thickness: w_eff = w − 2·df, h_eff = h − 2·df. Velocity and holdup time use the true cross-sectional area A = w_eff · h_eff. Circular capillary reduces to K = d_eff²/32, A = πd_eff²/4.',
   formulaRefConversionTitle: 'Dual NTP / STP Volumetric Flow Conversion (at 101.325 kPa)',
   formulaRefConversionNote: 'NTP (25 °C) matches GC Calculators; STP (0 °C, sccm) matches typical lab MFC calibration. Both represent the same physical molar flow rate.',
   formulaHoldupTitle: 'Holdup (Dead) Time',
@@ -300,8 +360,11 @@ const en: Translations = {
   errors: {
     invalid_length: 'Column length must be greater than 0 m.',
     invalid_diameter: 'Inner diameter must be greater than 0 µm.',
+    invalid_width: 'Channel width must be greater than 0 µm.',
+    invalid_depth: 'Etch depth must be greater than 0 µm.',
     invalid_film_thickness: 'Film thickness cannot be negative.',
     film_exceeds_radius: 'Twice the film thickness must be less than ID (2 × df < ID).',
+    film_exceeds_channel: 'Twice the film thickness must be less than both width and depth (2 × df < min(w, h)).',
     invalid_oven_temp: 'Oven temperature must be above absolute zero (-273.15 °C).',
     invalid_inlet_temp: 'Inlet temperature must be above absolute zero (-273.15 °C).',
     invalid_ambient_pressure: 'Ambient pressure must be greater than 0.',

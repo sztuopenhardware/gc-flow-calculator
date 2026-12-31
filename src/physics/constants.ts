@@ -60,9 +60,43 @@ export const COLUMN_PRESETS: readonly ColumnPreset[] = [
   { id: '20x180x0.18', label: '20 m × 0.18 mm × 0.18 µm', tagKey: 'presetNarrowBore', lengthM: 20, idUm: 180, filmUm: 0.18 },
 ];
 
+export interface MemsPreset {
+  readonly id: string;
+  readonly label: string;
+  readonly tagKey: string;
+  readonly lengthM: number;
+  readonly widthUm: number;
+  readonly depthUm: number;
+  readonly filmUm: number;
+}
+
+export const MEMS_PRESETS: readonly MemsPreset[] = [
+  { id: 'mems-4.5x95.6x465.6', label: '4.5 m × 95.6 × 465.6 µm', tagKey: 'memsPresetLab4p5', lengthM: 4.5, widthUm: 95.6, depthUm: 465.6, filmUm: 0 },
+  { id: 'mems-4.5x120x400', label: '4.5 m × 120 × 400 µm', tagKey: 'memsPresetPlanA1', lengthM: 4.5, widthUm: 120, depthUm: 400, filmUm: 0 },
+  { id: 'mems-4.5x65x400', label: '4.5 m × 65 × 400 µm', tagKey: 'memsPresetPlanA2', lengthM: 4.5, widthUm: 65, depthUm: 400, filmUm: 0 },
+  { id: 'mems-3.1x94x465.6', label: '3.1 m × 94 × 465.6 µm', tagKey: 'memsPresetMed3p1', lengthM: 3.1, widthUm: 94, depthUm: 465.6, filmUm: 0 },
+  { id: 'mems-2.05x94x465.6', label: '2.05 m × 94 × 465.6 µm', tagKey: 'memsPresetShort2p05', lengthM: 2.05, widthUm: 94, depthUm: 465.6, filmUm: 0 },
+];
+
+export const DEFAULT_CIRCULAR_GEOMETRY = {
+  lengthM: 30,
+  idUm: 250,
+  filmUm: 0.25,
+} as const;
+
+export const DEFAULT_MEMS_GEOMETRY = {
+  lengthM: 4.5,
+  widthUm: 95.6,
+  depthUm: 465.6,
+  filmUm: 0,
+} as const;
+
 export const RANGES = {
   lengthM: { min: 1, max: 150, step: 0.5 },
+  memsLengthM: { min: 0.2, max: 20, step: 0.05 },
   idUm: { min: 50, max: 1000, step: 10 },
+  widthUm: { min: 20, max: 500, step: 1 },
+  depthUm: { min: 20, max: 1000, step: 1 },
   filmUm: { min: 0, max: 10, step: 0.05 },
   ovenTempC: { min: -60, max: 450, step: 1 },
   inletTempC: { min: 20, max: 450, step: 1 },

@@ -1,4 +1,6 @@
 import {
+  DEFAULT_CIRCULAR_GEOMETRY,
+  DEFAULT_MEMS_GEOMETRY,
   KELVIN_OFFSET,
   NTP_TO_STP_FACTOR,
   REFERENCE_CONDITIONS,
@@ -8,6 +10,26 @@ import {
   type PressureUnit,
 } from './constants';
 import { GASES, getGasViscosityPaS, type GasId } from './gases';
+
+export type ColumnGeometry = 'circular' | 'rectangular';
+export type PrimaryLockMode = 'pressure' | 'flow' | 'velocity';
+export type SplitLockMode = 'ratio' | 'ventFlow';
+export type OutletPressureMode = 'atm' | 'vacuum' | 'custom';
+export type VelocityStatus = 'low' | 'optimal' | 'high' | 'none';
+
+export type ValidationErrorCode =
+  | 'invalid_length'
+  | 'invalid_diameter'
+  | 'invalid_width'
+  | 'invalid_depth'
+  | 'invalid_film_thickness'
+  | 'film_exceeds_radius'
+  | 'film_exceeds_channel'
+  | 'invalid_oven_temp'
+  | 'invalid_inlet_temp'
+  | 'invalid_ambient_pressure';
+
+export type CalculationWarningCode = 'insufficient_pressure_drop';
 
 /** Converts volumetric flow rate from NTP (25 °C, 101.325 kPa) to STP (0 °C, 101.325 kPa). */
 export function ntpToStp(flowNtp: number): number {
@@ -19,26 +41,41 @@ export function stpToNtp(flowStp: number): number {
   return flowStp * STP_TO_NTP_FACTOR;
 }
 
-export type PrimaryLockMode = 'pressure' | 'flow' | 'velocity';
-export type SplitLockMode = 'ratio' | 'ventFlow';
-export type OutletPressureMode = 'atm' | 'vacuum' | 'custom';
-export type VelocityStatus = 'low' | 'optimal' | 'high' | 'none';
-
-export type ValidationErrorCode =
-  | 'invalid_length'
-  | 'invalid_diameter'
-  | 'invalid_film_thickness'
-  | 'film_exceeds_radius'
-  | 'invalid_oven_temp'
-  | 'invalid_inlet_temp'
-  | 'invalid_ambient_pressure';
-
-export type CalculationWarningCode = 'insufficient_pressure_drop';
+/**
+ * Exact analytical Poiseuille permeability K (m^2) for a fully developed laminar
+ * no-slip flow in a rectangular channel of dimensions w × h (m).
+ *
+ * K = (a^2 / 12) * [1 - (192 / pi^5) * (a / b) * sum_{k=0}^{nTerms-1} tanh((2k+1) * pi * b / (2a)) / (2k+1)^5]
+ * where a = min(w, h), b = max(w, h).
+ */
+export function rectPermeabilityM2(wM: number, hM: number, nTerms = 20): number {
+  const a = Math.min(wM, hM);
+  const b = Math.max(wM, hM);
+  if (a <= 0 || b <= 0 || !Number.isFinite(a) || !Number.isFinite(b)) {
+    return 0;
+  }
+  const pi = Math.PI;
+  let series = 0;
+  for (let k = 0; k < nTerms; k++) {
+    const n = 2 * k + 1;
+    const arg = (n * pi * b) / (2 * a);
+    series += Math.tanh(arg) / Math.pow(n, 5);
+  }
+  const shapeFactor = 1 - (192 / Math.pow(pi, 5)) * (a / b) * series;
+  return (a * a / 12) * shapeFactor;
+}
 
 export interface CalculatorInputs {
+  geometry: ColumnGeometry;
   gasId: GasId;
   lengthM: number;
+  /** Circular capillary inner diameter (µm) */
   idUm: number;
+  /** Rectangular MEMS channel width (µm) */
+  widthUm: number;
+  /** Rectangular MEMS channel depth (µm) */
+  depthUm: number;
+  /** Stationary phase film thickness (µm) — subtracted on both walls (2·df) */
   filmUm: number;
   ovenTempC: number;
   pressureUnit: PressureUnit;
@@ -68,9 +105,23 @@ export interface CalculatorOutputs {
   valid: boolean;
   errors: ValidationErrorCode[];
   warnings: CalculationWarningCode[];
+  geometry: ColumnGeometry;
 
-  /** Effective inner diameter d - 2*df (µm) */
+  /** Effective circular inner diameter d - 2·df (µm) */
   effectiveIdUm: number;
+  /** Effective rectangular width w - 2·df (µm) */
+  effectiveWidthUm: number;
+  /** Effective rectangular depth h - 2·df (µm) */
+  effectiveDepthUm: number;
+  /** Flow-resistance equivalent circular inner diameter (128·K·A/π)^(1/4) (µm) */
+  equivalentIdUm: number;
+  /** Rectangular depth-to-width ratio h_eff / w_eff (1 for circular) */
+  aspectRatioHW: number;
+  /** Gauge pressure / NTP flow ratio (Pa / (mL/min)), null when flow <= 0 */
+  pressureFlowRatioNtpPaPerMlMin: number | null;
+  /** Gauge pressure / STP flow ratio (Pa / sccm), null when flow <= 0 */
+  pressureFlowRatioStpPaPerSccm: number | null;
+
   /** Dynamic viscosity at oven temperature (Pa·s) */
   viscosityPaS: number;
   /** Dynamic viscosity at oven temperature (µPa·s) */
@@ -87,7 +138,7 @@ export interface CalculatorOutputs {
   outletFlowNtpMlMin: number;
   /** Volumetric column flow at STP (0 °C, 101.325 kPa) in sccm */
   outletFlowStpMlMin: number;
-  /** Average linear velocity (cm/s) */
+  /** Average linear velocity (cm/s) using true cross-sectional area A */
   averageVelocityCmS: number;
   /** Holdup (dead) time (min), null when velocity <= 0 */
   holdupTimeMin: number | null;
@@ -108,7 +159,7 @@ export interface CalculatorOutputs {
   columnFlowAtInletMlMin: number;
   /** Actual total volumetric flow inside the inlet liner (mL/min) */
   inletLinerFlowMlMin: number;
-  /** Suggested splitless purge time based on 2x liner volume sweep (min) */
+  /** Suggested splitless purge time based on 2× liner volume sweep (min) */
   purgeTimeMin: number | null;
   /** Suggested splitless purge time (s) */
   purgeTimeSec: number | null;
@@ -119,10 +170,13 @@ export interface CalculatorOutputs {
 }
 
 export const DEFAULT_INPUTS: CalculatorInputs = {
+  geometry: 'circular',
   gasId: 'He',
-  lengthM: 30,
-  idUm: 250,
-  filmUm: 0.25,
+  lengthM: DEFAULT_CIRCULAR_GEOMETRY.lengthM,
+  idUm: DEFAULT_CIRCULAR_GEOMETRY.idUm,
+  widthUm: DEFAULT_MEMS_GEOMETRY.widthUm,
+  depthUm: DEFAULT_MEMS_GEOMETRY.depthUm,
+  filmUm: DEFAULT_CIRCULAR_GEOMETRY.filmUm,
   ovenTempC: 100,
   pressureUnit: 'psi',
   outletMode: 'atm',
@@ -143,14 +197,14 @@ export const DEFAULT_INPUTS: CalculatorInputs = {
 };
 
 /**
- * Computes reference volumetric flow rate (m^3/s) from absolute inlet & outlet pressures.
- * Singularity-free for Po = 0 (vacuum).
+ * Computes reference volumetric flow rate (m^3/s) from absolute inlet & outlet pressures
+ * using unified hydraulic conductance KA (m^4). Singularity-free for Po = 0 (vacuum).
  */
 export function flowSiFromPressures(
   piPa: number,
   poPa: number,
   lengthM: number,
-  effectiveIdM: number,
+  conductanceM4: number,
   viscosityPaS: number,
   ovenTempK: number,
   refTempK: number,
@@ -159,30 +213,29 @@ export function flowSiFromPressures(
   if (piPa <= poPa) return 0;
   const pDiffSq = piPa * piPa - poPa * poPa;
   return (
-    ((Math.PI * Math.pow(effectiveIdM, 4) * pDiffSq) /
-      (256 * viscosityPaS * lengthM * refPressurePa)) *
+    ((conductanceM4 * pDiffSq) / (2 * viscosityPaS * lengthM * refPressurePa)) *
     (refTempK / ovenTempK)
   );
 }
 
 /**
- * Computes average linear velocity (m/s) from absolute inlet & outlet pressures.
- * Singularity-free for Po = 0 (vacuum).
+ * Computes average linear velocity (m/s) from absolute inlet & outlet pressures
+ * using hydraulic permeability K (m^2). Singularity-free for Po = 0 (vacuum)
+ * and reflects the TRUE cross-sectional area A (since u = Q / A and Q ~ K*A).
  */
 export function velocitySiFromPressures(
   piPa: number,
   poPa: number,
   lengthM: number,
-  effectiveIdM: number,
+  permeabilityM2: number,
   viscosityPaS: number,
 ): number {
   if (piPa <= poPa) return 0;
-  // Factor (Pi - Po) analytically out to preserve precision when Pi is close to Po:
   // (Pi^2 - Po^2)^2 / (Pi^3 - Po^3) = (Pi - Po) * (Pi + Po)^2 / (Pi^2 + Pi*Po + Po^2)
   const dp = piPa - poPa;
   const sum = piPa + poPa;
   const ratio = (dp * sum * sum) / (piPa * piPa + piPa * poPa + poPa * poPa);
-  return (3 * effectiveIdM * effectiveIdM * ratio) / (128 * viscosityPaS * lengthM);
+  return (3 * permeabilityM2 * ratio) / (4 * viscosityPaS * lengthM);
 }
 
 /**
@@ -192,7 +245,7 @@ export function inletPressureFromFlowSi(
   flowSi: number,
   poPa: number,
   lengthM: number,
-  effectiveIdM: number,
+  conductanceM4: number,
   viscosityPaS: number,
   ovenTempK: number,
   refTempK: number,
@@ -200,8 +253,7 @@ export function inletPressureFromFlowSi(
 ): number {
   if (flowSi <= 0) return poPa;
   const term =
-    ((256 * viscosityPaS * lengthM * refPressurePa * flowSi) /
-      (Math.PI * Math.pow(effectiveIdM, 4))) *
+    ((2 * viscosityPaS * lengthM * refPressurePa * flowSi) / conductanceM4) *
     (ovenTempK / refTempK);
   return Math.sqrt(poPa * poPa + term);
 }
@@ -214,21 +266,18 @@ export function inletPressureFromVelocitySi(
   velocitySi: number,
   poPa: number,
   lengthM: number,
-  effectiveIdM: number,
+  permeabilityM2: number,
   viscosityPaS: number,
 ): number {
   if (velocitySi <= 0) return poPa;
 
   // Closed-form exact solution at vacuum outlet (Po = 0)
-  const k = (128 * viscosityPaS * lengthM) / (3 * effectiveIdM * effectiveIdM);
+  const k = (4 * viscosityPaS * lengthM) / (3 * permeabilityM2);
   const piVacuum = k * velocitySi;
   if (poPa <= 0) {
     return piVacuum;
   }
 
-  // Note: f(Pi) = (Pi^2 - Po^2)^2 / (Pi^3 - Po^3) is strictly increasing for Pi > Po
-  // and satisfies f(Pi) < Pi, while f(Pi) -> Pi as Pi -> inf.
-  // Also for any Pi > Po, f(Pi) >= Pi - Po (tight lower bound near Pi -> Po is (4/3)*(Pi - Po)).
   const target = k * velocitySi;
   const f = (pi: number): number => {
     const dp = pi - poPa;
@@ -239,14 +288,12 @@ export function inletPressureFromVelocitySi(
     const p2 = pi * pi;
     const o2 = poPa * poPa;
     const num = p2 - o2;
-    const den = p2 * pi - o2 * poPa; // Pi^3 - Po^3
-    // d/dPi [ num^2 / den ] = (2*num*(2*Pi)*den - num^2*(3*Pi^2)) / den^2
+    const den = p2 * pi - o2 * poPa;
     return (4 * pi * num * den - 3 * p2 * num * num) / (den * den);
   };
 
   let low = poPa;
-  let high = poPa + target; // Guaranteed: since f_ratio(Pi) <= Pi and for large delta f_ratio > delta
-  // Ensure upper bracket strictly satisfies f(high) >= 0
+  let high = poPa + target;
   let guard = 0;
   while (f(high) < 0 && guard < 60) {
     low = high;
@@ -254,7 +301,6 @@ export function inletPressureFromVelocitySi(
     guard++;
   }
 
-  // Initial guess: midpoint or slightly above poPa + 0.75 * target
   let x = Math.min(high, Math.max(low, poPa + 0.75 * target));
   const relTol = 1e-12;
 
@@ -305,16 +351,58 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
   if (!Number.isFinite(inputs.lengthM) || inputs.lengthM <= 0) {
     errors.push('invalid_length');
   }
-  if (!Number.isFinite(inputs.idUm) || inputs.idUm <= 0) {
-    errors.push('invalid_diameter');
-  }
   if (!Number.isFinite(inputs.filmUm) || inputs.filmUm < 0) {
     errors.push('invalid_film_thickness');
   }
-  const effectiveIdUm = inputs.idUm - 2 * inputs.filmUm;
-  if (errors.length === 0 && effectiveIdUm <= 0) {
-    errors.push('film_exceeds_radius');
+
+  let effectiveIdUm = 0;
+  let effectiveWidthUm = 0;
+  let effectiveDepthUm = 0;
+  let equivalentIdUm = 0;
+  let aspectRatioHW = 1;
+  let permeabilityM2 = 0;
+  let conductanceM4 = 0;
+
+  if (inputs.geometry === 'circular') {
+    if (!Number.isFinite(inputs.idUm) || inputs.idUm <= 0) {
+      errors.push('invalid_diameter');
+    }
+    effectiveIdUm = inputs.idUm - 2 * inputs.filmUm;
+    if (errors.length === 0 && effectiveIdUm <= 0) {
+      errors.push('film_exceeds_radius');
+    }
+    if (errors.length === 0) {
+      const dEffM = effectiveIdUm * 1e-6;
+      const areaM2 = (Math.PI * dEffM * dEffM) / 4;
+      permeabilityM2 = (dEffM * dEffM) / 32;
+      conductanceM4 = permeabilityM2 * areaM2; // pi * d^4 / 128
+      equivalentIdUm = effectiveIdUm;
+      aspectRatioHW = 1;
+    }
+  } else {
+    if (!Number.isFinite(inputs.widthUm) || inputs.widthUm <= 0) {
+      errors.push('invalid_width');
+    }
+    if (!Number.isFinite(inputs.depthUm) || inputs.depthUm <= 0) {
+      errors.push('invalid_depth');
+    }
+    effectiveWidthUm = inputs.widthUm - 2 * inputs.filmUm;
+    effectiveDepthUm = inputs.depthUm - 2 * inputs.filmUm;
+    if (errors.length === 0 && (effectiveWidthUm <= 0 || effectiveDepthUm <= 0)) {
+      errors.push('film_exceeds_channel');
+    }
+    if (errors.length === 0) {
+      const wEffM = effectiveWidthUm * 1e-6;
+      const hEffM = effectiveDepthUm * 1e-6;
+      const areaM2 = wEffM * hEffM;
+      permeabilityM2 = rectPermeabilityM2(wEffM, hEffM);
+      conductanceM4 = permeabilityM2 * areaM2;
+      equivalentIdUm = Math.pow((128 * conductanceM4) / Math.PI, 0.25) * 1e6;
+      effectiveIdUm = equivalentIdUm;
+      aspectRatioHW = effectiveDepthUm / effectiveWidthUm;
+    }
   }
+
   if (!Number.isFinite(inputs.ovenTempC) || inputs.ovenTempC <= -KELVIN_OFFSET) {
     errors.push('invalid_oven_temp');
   }
@@ -332,7 +420,14 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
       valid: false,
       errors,
       warnings,
+      geometry: inputs.geometry,
       effectiveIdUm: Number.isFinite(effectiveIdUm) ? effectiveIdUm : 0,
+      effectiveWidthUm: Number.isFinite(effectiveWidthUm) ? effectiveWidthUm : 0,
+      effectiveDepthUm: Number.isFinite(effectiveDepthUm) ? effectiveDepthUm : 0,
+      equivalentIdUm: Number.isFinite(equivalentIdUm) ? equivalentIdUm : 0,
+      aspectRatioHW: Number.isFinite(aspectRatioHW) ? aspectRatioHW : 1,
+      pressureFlowRatioNtpPaPerMlMin: null,
+      pressureFlowRatioStpPaPerSccm: null,
       viscosityPaS: 0,
       viscosityUPaS: 0,
       inletPressureAbsPa: 0,
@@ -360,7 +455,6 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
   const ref = REFERENCE_CONDITIONS.NTP;
   const ovenTempK = inputs.ovenTempC + KELVIN_OFFSET;
   const inletTempK = inputs.inletTempC + KELVIN_OFFSET;
-  const effectiveIdM = effectiveIdUm * 1e-6;
   const viscosityPaS = getGasViscosityPaS(inputs.gasId, inputs.ovenTempC);
 
   let inletPressureAbsPa: number;
@@ -379,7 +473,7 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
         inletPressureAbsPa,
         outletPressureAbsPa,
         inputs.lengthM,
-        effectiveIdM,
+        conductanceM4,
         viscosityPaS,
         ovenTempK,
         ref.tempK,
@@ -389,7 +483,7 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
         inletPressureAbsPa,
         outletPressureAbsPa,
         inputs.lengthM,
-        effectiveIdM,
+        permeabilityM2,
         viscosityPaS,
       );
       outletFlowMlMin = flowSi * 60e6;
@@ -403,7 +497,7 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
       flowSi,
       outletPressureAbsPa,
       inputs.lengthM,
-      effectiveIdM,
+      conductanceM4,
       viscosityPaS,
       ovenTempK,
       ref.tempK,
@@ -413,7 +507,7 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
       inletPressureAbsPa,
       outletPressureAbsPa,
       inputs.lengthM,
-      effectiveIdM,
+      permeabilityM2,
       viscosityPaS,
     );
     averageVelocityCmS = velSi * 100;
@@ -425,14 +519,14 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
       velSi,
       outletPressureAbsPa,
       inputs.lengthM,
-      effectiveIdM,
+      permeabilityM2,
       viscosityPaS,
     );
     const flowSi = flowSiFromPressures(
       inletPressureAbsPa,
       outletPressureAbsPa,
       inputs.lengthM,
-      effectiveIdM,
+      conductanceM4,
       viscosityPaS,
       ovenTempK,
       ref.tempK,
@@ -442,6 +536,12 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
   }
 
   const inletPressureGaugePa = inletPressureAbsPa - inputs.ambientPressurePa;
+  const outletFlowStpMlMin = ntpToStp(outletFlowMlMin);
+
+  const pressureFlowRatioNtpPaPerMlMin =
+    outletFlowMlMin > 0 ? inletPressureGaugePa / outletFlowMlMin : null;
+  const pressureFlowRatioStpPaPerSccm =
+    outletFlowStpMlMin > 0 ? inletPressureGaugePa / outletFlowStpMlMin : null;
 
   const holdupTimeSec =
     averageVelocityCmS > 0 ? inputs.lengthM / (averageVelocityCmS / 100) : null;
@@ -490,14 +590,21 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
     valid: true,
     errors,
     warnings,
+    geometry: inputs.geometry,
     effectiveIdUm,
+    effectiveWidthUm,
+    effectiveDepthUm,
+    equivalentIdUm,
+    aspectRatioHW,
+    pressureFlowRatioNtpPaPerMlMin,
+    pressureFlowRatioStpPaPerSccm,
     viscosityPaS,
     viscosityUPaS: viscosityPaS * 1e6,
     inletPressureAbsPa,
     inletPressureGaugePa,
     outletPressureAbsPa,
     outletFlowNtpMlMin: outletFlowMlMin,
-    outletFlowStpMlMin: ntpToStp(outletFlowMlMin),
+    outletFlowStpMlMin,
     averageVelocityCmS,
     holdupTimeMin,
     holdupTimeSec,
