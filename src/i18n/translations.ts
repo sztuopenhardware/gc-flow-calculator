@@ -43,11 +43,15 @@ export interface Translations {
   inletPressureGauge: string;
   inletPressureAbsReadout: string;
   outletFlow: string;
+  ntpTag: string;
+  stpTag: string;
+  ntpUnit: string;
+  stpUnit: string;
+  dualRefPill: string;
   averageVelocity: string;
   lockTooltipActive: string;
   lockTooltipInactive: string;
   lockedBadge: string;
-  refFlowLabel: string;
 
   holdupTime: string;
   minutes: string;
@@ -70,9 +74,6 @@ export interface Translations {
   purgeRuleNote: string;
 
   advancedSettings: string;
-  referenceCondition: string;
-  refNtpDesc: string;
-  refStpDesc: string;
   ambientPressure: string;
   seaLevelBtn: string;
   plateauBtn: string;
@@ -80,6 +81,8 @@ export interface Translations {
   formulaReference: string;
   formulaPoiseuilleTitle: string;
   formulaVelocityTitle: string;
+  formulaRefConversionTitle: string;
+  formulaRefConversionNote: string;
   formulaHoldupTitle: string;
   formulaLinerTitle: string;
   formulaViscosityTitle: string;
@@ -137,11 +140,15 @@ const zh: Translations = {
   inletPressureGauge: '进样口压力 (表压)',
   inletPressureAbsReadout: '绝压',
   outletFlow: '出口流量',
+  ntpTag: 'NTP · 25 °C (GC Calculators)',
+  stpTag: 'STP · 0 °C (MFC)',
+  ntpUnit: 'mL/min',
+  stpUnit: 'sccm',
+  dualRefPill: 'NTP 25 °C · STP 0 °C',
   averageVelocity: '平均线速度',
   lockTooltipActive: '当前已锁定此项（修改柱温/柱规格时保持不变）',
   lockTooltipInactive: '点击锁定此项（编辑时也会自动锁定）',
   lockedBadge: '已锁定',
-  refFlowLabel: '标况',
 
   holdupTime: '保持时间 / 死时间 (tₘ)',
   minutes: '分钟',
@@ -151,7 +158,7 @@ const zh: Translations = {
   splitVentFlow: '分流出口流量',
   splitRatio: '分流比',
   splitRatioSub: '出口流量 / 柱流量',
-  totalFlowReadout: '柱流量 + 分流出口',
+  totalFlowReadout: '总流量 (柱 + 分流)',
 
   inletSection: '进样口衬管流量',
   inletTemp: '进样口温度',
@@ -163,10 +170,7 @@ const zh: Translations = {
   suggestedPurgeTime: '建议吹扫时间',
   purgeRuleNote: '按 2× 衬管容积置换估算',
 
-  advancedSettings: '高级设置（标况与大气压）',
-  referenceCondition: '流量标况参考条件',
-  refNtpDesc: '25 °C (298.15 K), 101.325 kPa',
-  refStpDesc: '0 °C (273.15 K), 101.325 kPa',
+  advancedSettings: '高级设置（当地大气压）',
   ambientPressure: '当地环境大气压',
   seaLevelBtn: '海平面 101.325 kPa',
   plateauBtn: '高原 85.0 kPa',
@@ -174,6 +178,8 @@ const zh: Translations = {
   formulaReference: '物理公式与参考条件说明',
   formulaPoiseuilleTitle: '可压缩毛细管 Poiseuille 流动方程（标况体积流量）',
   formulaVelocityTitle: '平均线速度（对真空 Pₒ = 0 无奇异点）',
+  formulaRefConversionTitle: 'NTP 与 STP 双标况流量换算（均在 101.325 kPa 下）',
+  formulaRefConversionNote: 'NTP (25 °C) 对应 GC Calculators 口径；STP (0 °C, sccm) 对应常见实验 MFC 标定口径。两者描述同一物理摩尔流量。',
   formulaHoldupTitle: '死时间（保持时间）',
   formulaLinerTitle: '衬管实际体积流量与建议不分流吹扫时间',
   formulaViscosityTitle: '载气黏度模型（NIST 幂律 / Sutherland / Wilke 混合规则）',
@@ -242,11 +248,15 @@ const en: Translations = {
   inletPressureGauge: 'Inlet Pressure (gauge)',
   inletPressureAbsReadout: 'Abs',
   outletFlow: 'Outlet Flow',
+  ntpTag: 'NTP · 25 °C (GC Calculators)',
+  stpTag: 'STP · 0 °C (MFC)',
+  ntpUnit: 'mL/min',
+  stpUnit: 'sccm',
+  dualRefPill: 'NTP 25 °C · STP 0 °C',
   averageVelocity: 'Average Velocity',
   lockTooltipActive: 'Locked (held constant when oven temp or column changes)',
   lockTooltipInactive: 'Click to lock this parameter (editing also locks it automatically)',
   lockedBadge: 'Locked',
-  refFlowLabel: 'Ref',
 
   holdupTime: 'Holdup Time (tₘ)',
   minutes: 'min',
@@ -256,7 +266,7 @@ const en: Translations = {
   splitVentFlow: 'Split Vent Flow',
   splitRatio: 'Split Ratio',
   splitRatioSub: 'vent flow / col flow',
-  totalFlowReadout: 'Column + Split Vent',
+  totalFlowReadout: 'Total Flow (Col + Split)',
 
   inletSection: 'Inlet Liner Flow',
   inletTemp: 'Inlet Temperature',
@@ -268,10 +278,7 @@ const en: Translations = {
   suggestedPurgeTime: 'Suggested Purge Time',
   purgeRuleNote: 'Based on 2× liner volume sweep',
 
-  advancedSettings: 'Advanced Settings (Ref & Ambient)',
-  referenceCondition: 'Volumetric Flow Reference',
-  refNtpDesc: '25 °C (298.15 K), 101.325 kPa',
-  refStpDesc: '0 °C (273.15 K), 101.325 kPa',
+  advancedSettings: 'Advanced Settings (Ambient Pressure)',
   ambientPressure: 'Local Ambient Pressure',
   seaLevelBtn: 'Sea Level 101.325 kPa',
   plateauBtn: 'Plateau 85.0 kPa',
@@ -279,6 +286,8 @@ const en: Translations = {
   formulaReference: 'Physical Equations & Reference Conditions',
   formulaPoiseuilleTitle: 'Compressible Capillary Poiseuille Flow (Reference Flow)',
   formulaVelocityTitle: 'Average Linear Velocity (Singularity-Free at Pₒ = 0)',
+  formulaRefConversionTitle: 'Dual NTP / STP Volumetric Flow Conversion (at 101.325 kPa)',
+  formulaRefConversionNote: 'NTP (25 °C) matches GC Calculators; STP (0 °C, sccm) matches typical lab MFC calibration. Both represent the same physical molar flow rate.',
   formulaHoldupTitle: 'Holdup (Dead) Time',
   formulaLinerTitle: 'Actual Inlet Liner Flow & Suggested Splitless Purge Time',
   formulaViscosityTitle: 'Carrier Gas Viscosity Models (NIST Power-Law / Sutherland / Wilke)',

@@ -1,5 +1,6 @@
 import {
   DEFAULT_INPUTS,
+  stpToNtp,
   type CalculatorInputs,
   type OutletPressureMode,
   type PrimaryLockMode,
@@ -52,7 +53,6 @@ export function encodeStateToSearchParams(inputs: CalculatorInputs, lang: Langua
   params.set('df', roundParam(inputs.filmUm, 4));
   params.set('T', roundParam(inputs.ovenTempC, 2));
   params.set('u', inputs.pressureUnit);
-  params.set('ref', inputs.referenceCondition);
   params.set('atm', roundParam(inputs.ambientPressurePa, 1));
   params.set('om', inputs.outletMode);
   if (inputs.outletMode === 'custom') {
@@ -62,6 +62,7 @@ export function encodeStateToSearchParams(inputs: CalculatorInputs, lang: Langua
   if (inputs.primaryLock === 'pressure') {
     params.set('pg', roundParam(inputs.inletPressureGaugePa, 1));
   } else if (inputs.primaryLock === 'flow') {
+    // Canonical internal storage is NTP (25 °C, 101.325 kPa)
     params.set('F', roundParam(inputs.outletFlowMlMin, 5));
   } else {
     params.set('v', roundParam(inputs.averageVelocityCmS, 4));
@@ -86,11 +87,7 @@ export function decodeStateFromSearchParams(
   const lang = parseEnum<Language>(params.get('lang'), VALID_LANG, defaultLang);
   const gasId = parseEnum<GasId>(params.get('gas'), GAS_ORDER, DEFAULT_INPUTS.gasId);
   const pressureUnit = parseEnum<PressureUnit>(params.get('u'), PRESSURE_UNITS, DEFAULT_INPUTS.pressureUnit);
-  const referenceCondition = parseEnum<ReferenceConditionId>(
-    params.get('ref'),
-    VALID_REF,
-    DEFAULT_INPUTS.referenceCondition,
-  );
+  const legacyRef = parseEnum<ReferenceConditionId>(params.get('ref'), VALID_REF, 'NTP');
   const outletMode = parseEnum<OutletPressureMode>(params.get('om'), VALID_OUTLET, DEFAULT_INPUTS.outletMode);
   const primaryLock = parseEnum<PrimaryLockMode>(
     params.get('lock'),
@@ -98,6 +95,21 @@ export function decodeStateFromSearchParams(
     DEFAULT_INPUTS.primaryLock,
   );
   const splitLock = parseEnum<SplitLockMode>(params.get('slock'), VALID_SPLIT_LOCK, DEFAULT_INPUTS.splitLock);
+
+  const rawOutletFlow = parseFiniteNumber(params.get('F'), DEFAULT_INPUTS.outletFlowMlMin, 0, 1000);
+  const rawSplitVentFlow = parseFiniteNumber(
+    params.get('sv'),
+    DEFAULT_INPUTS.splitVentFlowMlMin,
+    0,
+    100000,
+  );
+
+  // Backward compatibility: legacy links with ref=STP encoded flow values at STP (0 °C)
+  const hasExplicitF = params.get('F') !== null && params.get('F')!.trim() !== '';
+  const hasExplicitSv = params.get('sv') !== null && params.get('sv')!.trim() !== '';
+  const outletFlowMlMin = legacyRef === 'STP' && hasExplicitF ? stpToNtp(rawOutletFlow) : rawOutletFlow;
+  const splitVentFlowMlMin =
+    legacyRef === 'STP' && hasExplicitSv ? stpToNtp(rawSplitVentFlow) : rawSplitVentFlow;
 
   const inputs: CalculatorInputs = {
     gasId,
@@ -119,7 +131,6 @@ export function decodeStateFromSearchParams(
       1000,
       1e6,
     ),
-    referenceCondition,
     primaryLock,
     inletPressureGaugePa: parseFiniteNumber(
       params.get('pg'),
@@ -127,11 +138,11 @@ export function decodeStateFromSearchParams(
       -1e6,
       1e7,
     ),
-    outletFlowMlMin: parseFiniteNumber(params.get('F'), DEFAULT_INPUTS.outletFlowMlMin, 0, 1000),
+    outletFlowMlMin,
     averageVelocityCmS: parseFiniteNumber(params.get('v'), DEFAULT_INPUTS.averageVelocityCmS, 0, 5000),
     splitLock,
     splitRatio: parseFiniteNumber(params.get('sr'), DEFAULT_INPUTS.splitRatio, 0, 100000),
-    splitVentFlowMlMin: parseFiniteNumber(params.get('sv'), DEFAULT_INPUTS.splitVentFlowMlMin, 0, 100000),
+    splitVentFlowMlMin,
     inletTempC: parseFiniteNumber(params.get('Ti'), DEFAULT_INPUTS.inletTempC, -270, 1000),
     linerVolumeUl: parseFiniteNumber(params.get('lv'), DEFAULT_INPUTS.linerVolumeUl, 0, 100000),
   };

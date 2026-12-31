@@ -3,12 +3,13 @@ import { AlertCircle, AlertTriangle, Clock, Flame, GitBranch, Wind } from 'lucid
 import {
   DEFAULT_INPUTS,
   calculateGC,
+  stpToNtp,
   type CalculatorInputs,
   type OutletPressureMode,
   type PrimaryLockMode,
   type SplitLockMode,
 } from './physics/calculator';
-import { RANGES, REFERENCE_CONDITIONS, type ColumnPreset, type PressureUnit } from './physics/constants';
+import { RANGES, type ColumnPreset, type PressureUnit } from './physics/constants';
 import { GASES, GAS_ORDER, type GasId } from './physics/gases';
 import {
   PRESSURE_UNITS,
@@ -28,6 +29,7 @@ import { TRANSLATIONS, detectDefaultLanguage } from './i18n/translations';
 import { HeaderBar } from './components/HeaderBar';
 import { ColumnPresetsBar } from './components/ColumnPresetsBar';
 import { SliderNumberField } from './components/SliderNumberField';
+import { DualFlowField } from './components/DualFlowField';
 import { VelocityGauge } from './components/VelocityGauge';
 import { AdvancedSettingsDrawer } from './components/AdvancedSettingsDrawer';
 import { FormulaReferenceCard } from './components/FormulaReferenceCard';
@@ -49,7 +51,6 @@ export function App() {
 
   const t = TRANSLATIONS[lang];
   const outputs = useMemo(() => calculateGC(inputs), [inputs]);
-  const refSpec = REFERENCE_CONDITIONS[inputs.referenceCondition];
 
   // Keep HTML lang attribute & title in sync
   useEffect(() => {
@@ -104,7 +105,7 @@ export function App() {
           ...prev,
           primaryLock: nextLock,
           inletPressureGaugePa: currentOut.inletPressureGaugePa,
-          outletFlowMlMin: currentOut.outletFlowMlMin,
+          outletFlowMlMin: currentOut.outletFlowNtpMlMin,
           averageVelocityCmS: currentOut.averageVelocityCmS,
         };
       });
@@ -124,11 +125,19 @@ export function App() {
     [inputs.pressureUnit],
   );
 
-  const handleEditFlow = useCallback((flowMlMin: number) => {
+  const handleEditFlowNtp = useCallback((flowNtpMlMin: number) => {
     setInputs((prev) => ({
       ...prev,
       primaryLock: 'flow',
-      outletFlowMlMin: Math.max(0, flowMlMin),
+      outletFlowMlMin: Math.max(0, flowNtpMlMin),
+    }));
+  }, []);
+
+  const handleEditFlowStp = useCallback((flowStpSccm: number) => {
+    setInputs((prev) => ({
+      ...prev,
+      primaryLock: 'flow',
+      outletFlowMlMin: Math.max(0, stpToNtp(flowStpSccm)),
     }));
   }, []);
 
@@ -147,7 +156,7 @@ export function App() {
         ...prev,
         splitLock: nextLock,
         splitRatio: currentOut.splitRatio,
-        splitVentFlowMlMin: currentOut.splitVentFlowMlMin,
+        splitVentFlowMlMin: currentOut.splitVentFlowNtpMlMin,
       };
     });
   }, []);
@@ -160,11 +169,19 @@ export function App() {
     }));
   }, []);
 
-  const handleEditSplitVentFlow = useCallback((ventMlMin: number) => {
+  const handleEditSplitVentFlowNtp = useCallback((ventNtpMlMin: number) => {
     setInputs((prev) => ({
       ...prev,
       splitLock: 'ventFlow',
-      splitVentFlowMlMin: Math.max(0, ventMlMin),
+      splitVentFlowMlMin: Math.max(0, ventNtpMlMin),
+    }));
+  }, []);
+
+  const handleEditSplitVentFlowStp = useCallback((ventStpSccm: number) => {
+    setInputs((prev) => ({
+      ...prev,
+      splitLock: 'ventFlow',
+      splitVentFlowMlMin: Math.max(0, stpToNtp(ventStpSccm)),
     }));
   }, []);
 
@@ -285,7 +302,7 @@ export function App() {
                   <Wind size={17} />
                   <span>{t.carrierGasSection}</span>
                 </h2>
-                <span className="ref-pill mono">{refSpec.id}</span>
+                <span className="ref-pill mono">{t.dualRefPill}</span>
               </div>
 
               <div className="gas-grid" role="radiogroup" aria-label={t.carrierGas}>
@@ -474,23 +491,26 @@ export function App() {
                   onChange={handleEditPressureGauge}
                 />
 
-                <SliderNumberField
-                  id="outlet-flow"
+                <DualFlowField
+                  idPrefix="outlet-flow"
                   label={t.outletFlow}
-                  subLabel={`(${t.refFlowLabel} ${refSpec.id})`}
-                  unit="mL/min"
-                  value={outputs.outletFlowMlMin}
+                  ntpLabel={t.ntpTag}
+                  stpLabel={t.stpTag}
+                  ntpUnit={t.ntpUnit}
+                  stpUnit={t.stpUnit}
+                  ntpValue={outputs.outletFlowNtpMlMin}
+                  stpValue={outputs.outletFlowStpMlMin}
                   min={RANGES.flowMlMin.min}
-                  max={Math.max(RANGES.flowMlMin.max, Math.ceil(outputs.outletFlowMlMin / 5) * 5)}
+                  max={Math.max(RANGES.flowMlMin.max, Math.ceil(outputs.outletFlowNtpMlMin / 5) * 5)}
                   step={RANGES.flowMlMin.step}
                   decimals={3}
-                  lockable
                   locked={inputs.primaryLock === 'flow'}
                   onToggleLock={() => handleSelectPrimaryLock('flow')}
                   lockTooltipActive={t.lockTooltipActive}
                   lockTooltipInactive={t.lockTooltipInactive}
                   lockedBadgeLabel={t.lockedBadge}
-                  onChange={handleEditFlow}
+                  onChangeNtp={handleEditFlowNtp}
+                  onChangeStp={handleEditFlowStp}
                 />
 
                 <SliderNumberField
@@ -546,12 +566,23 @@ export function App() {
                   <GitBranch size={17} />
                   <span>{t.splitSection}</span>
                 </h2>
-                <span className="field-secondary mono">
-                  {t.totalFlowReadout}: {formatFixed(outputs.totalReferenceFlowMlMin, 2)} mL/min
-                </span>
               </div>
 
               <div className="fields-stack">
+                <div className="total-flow-bar">
+                  <span className="total-flow-label">{t.totalFlowReadout}</span>
+                  <div className="total-flow-values mono">
+                    <span className="total-chip" data-testid="total-flow-ntp">
+                      <strong>{formatFixed(outputs.totalFlowNtpMlMin, 2)}</strong> {t.ntpUnit}{' '}
+                      <span className="total-chip-tag">NTP</span>
+                    </span>
+                    <span className="total-chip total-chip-stp" data-testid="total-flow-stp">
+                      <strong>{formatFixed(outputs.totalFlowStpMlMin, 2)}</strong> {t.stpUnit}{' '}
+                      <span className="total-chip-tag">STP</span>
+                    </span>
+                  </div>
+                </div>
+
                 <SliderNumberField
                   id="split-ratio"
                   label={t.splitRatio}
@@ -571,25 +602,29 @@ export function App() {
                   onChange={handleEditSplitRatio}
                 />
 
-                <SliderNumberField
-                  id="split-vent-flow"
+                <DualFlowField
+                  idPrefix="split-vent-flow"
                   label={t.splitVentFlow}
-                  unit="mL/min"
-                  value={outputs.splitVentFlowMlMin}
+                  ntpLabel={t.ntpTag}
+                  stpLabel={t.stpTag}
+                  ntpUnit={t.ntpUnit}
+                  stpUnit={t.stpUnit}
+                  ntpValue={outputs.splitVentFlowNtpMlMin}
+                  stpValue={outputs.splitVentFlowStpMlMin}
                   min={RANGES.splitVentFlowMlMin.min}
                   max={Math.max(
                     RANGES.splitVentFlowMlMin.max,
-                    Math.ceil(outputs.splitVentFlowMlMin / 100) * 100,
+                    Math.ceil(outputs.splitVentFlowNtpMlMin / 100) * 100,
                   )}
                   step={RANGES.splitVentFlowMlMin.step}
                   decimals={2}
-                  lockable
                   locked={inputs.splitLock === 'ventFlow'}
                   onToggleLock={() => handleSelectSplitLock('ventFlow')}
                   lockTooltipActive={t.lockTooltipActive}
                   lockTooltipInactive={t.lockTooltipInactive}
                   lockedBadgeLabel={t.lockedBadge}
-                  onChange={handleEditSplitVentFlow}
+                  onChangeNtp={handleEditSplitVentFlowNtp}
+                  onChangeStp={handleEditSplitVentFlowStp}
                 />
               </div>
             </section>
@@ -670,12 +705,8 @@ export function App() {
 
             <AdvancedSettingsDrawer
               t={t}
-              referenceCondition={inputs.referenceCondition}
               ambientPressurePa={inputs.ambientPressurePa}
               pressureUnit={inputs.pressureUnit}
-              onChangeReference={(referenceCondition) =>
-                setInputs((prev) => ({ ...prev, referenceCondition }))
-              }
               onChangeAmbientPa={handleAmbientChange}
             />
 
@@ -688,7 +719,7 @@ export function App() {
           <span>·</span>
           <span>{t.footerLicense}</span>
           <span>·</span>
-          <span className="mono">{refSpec.label}</span>
+          <span className="mono">{t.dualRefPill} · 101.325 kPa</span>
         </footer>
       </div>
     </div>

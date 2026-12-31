@@ -1,12 +1,23 @@
 import {
   KELVIN_OFFSET,
+  NTP_TO_STP_FACTOR,
   REFERENCE_CONDITIONS,
   SPLITLESS_PURGE_VOLUME_MULTIPLIER,
   STD_ATM_PA,
+  STP_TO_NTP_FACTOR,
   type PressureUnit,
-  type ReferenceConditionId,
 } from './constants';
 import { GASES, getGasViscosityPaS, type GasId } from './gases';
+
+/** Converts volumetric flow rate from NTP (25 °C, 101.325 kPa) to STP (0 °C, 101.325 kPa). */
+export function ntpToStp(flowNtp: number): number {
+  return flowNtp * NTP_TO_STP_FACTOR;
+}
+
+/** Converts volumetric flow rate from STP (0 °C, 101.325 kPa) to NTP (25 °C, 101.325 kPa). */
+export function stpToNtp(flowStp: number): number {
+  return flowStp * STP_TO_NTP_FACTOR;
+}
 
 export type PrimaryLockMode = 'pressure' | 'flow' | 'velocity';
 export type SplitLockMode = 'ratio' | 'ventFlow';
@@ -34,12 +45,11 @@ export interface CalculatorInputs {
   outletMode: OutletPressureMode;
   customOutletPressurePa: number;
   ambientPressurePa: number;
-  referenceCondition: ReferenceConditionId;
 
   primaryLock: PrimaryLockMode;
   /** Gauge pressure in Pa (used when primaryLock === 'pressure') */
   inletPressureGaugePa: number;
-  /** Reference volumetric column flow in mL/min (used when primaryLock === 'flow') */
+  /** Canonical reference column flow at NTP (25 °C, 101.325 kPa) in mL/min (fixed molar flow basis) */
   outletFlowMlMin: number;
   /** Average linear velocity in cm/s (used when primaryLock === 'velocity') */
   averageVelocityCmS: number;
@@ -47,7 +57,7 @@ export interface CalculatorInputs {
   splitLock: SplitLockMode;
   /** Split ratio (vent flow / column flow), unitless */
   splitRatio: number;
-  /** Split vent flow at reference condition (mL/min) */
+  /** Canonical split vent flow at NTP (25 °C, 101.325 kPa) in mL/min */
   splitVentFlowMlMin: number;
 
   inletTempC: number;
@@ -73,8 +83,10 @@ export interface CalculatorOutputs {
   /** Outlet absolute pressure (Pa) */
   outletPressureAbsPa: number;
 
-  /** Volumetric column flow at reference condition (mL/min) */
-  outletFlowMlMin: number;
+  /** Volumetric column flow at NTP (25 °C, 101.325 kPa) in mL/min */
+  outletFlowNtpMlMin: number;
+  /** Volumetric column flow at STP (0 °C, 101.325 kPa) in sccm */
+  outletFlowStpMlMin: number;
   /** Average linear velocity (cm/s) */
   averageVelocityCmS: number;
   /** Holdup (dead) time (min), null when velocity <= 0 */
@@ -84,10 +96,14 @@ export interface CalculatorOutputs {
 
   /** Split ratio (vent flow / column flow) */
   splitRatio: number;
-  /** Split vent flow at reference condition (mL/min) */
-  splitVentFlowMlMin: number;
-  /** Total reference flow (column + split vent) (mL/min) */
-  totalReferenceFlowMlMin: number;
+  /** Split vent flow at NTP (25 °C, 101.325 kPa) in mL/min */
+  splitVentFlowNtpMlMin: number;
+  /** Split vent flow at STP (0 °C, 101.325 kPa) in sccm */
+  splitVentFlowStpMlMin: number;
+  /** Total flow (column + split vent) at NTP (25 °C, 101.325 kPa) in mL/min */
+  totalFlowNtpMlMin: number;
+  /** Total flow (column + split vent) at STP (0 °C, 101.325 kPa) in sccm */
+  totalFlowStpMlMin: number;
   /** Column flow at inlet temperature & inlet absolute pressure (mL/min) */
   columnFlowAtInletMlMin: number;
   /** Actual total volumetric flow inside the inlet liner (mL/min) */
@@ -112,7 +128,6 @@ export const DEFAULT_INPUTS: CalculatorInputs = {
   outletMode: 'atm',
   customOutletPressurePa: STD_ATM_PA,
   ambientPressurePa: STD_ATM_PA,
-  referenceCondition: 'NTP',
 
   primaryLock: 'flow',
   inletPressureGaugePa: 101812,
@@ -323,13 +338,16 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
       inletPressureAbsPa: 0,
       inletPressureGaugePa: 0,
       outletPressureAbsPa,
-      outletFlowMlMin: 0,
+      outletFlowNtpMlMin: 0,
+      outletFlowStpMlMin: 0,
       averageVelocityCmS: 0,
       holdupTimeMin: null,
       holdupTimeSec: null,
       splitRatio: Math.max(0, inputs.splitRatio || 0),
-      splitVentFlowMlMin: Math.max(0, inputs.splitVentFlowMlMin || 0),
-      totalReferenceFlowMlMin: 0,
+      splitVentFlowNtpMlMin: Math.max(0, inputs.splitVentFlowMlMin || 0),
+      splitVentFlowStpMlMin: ntpToStp(Math.max(0, inputs.splitVentFlowMlMin || 0)),
+      totalFlowNtpMlMin: 0,
+      totalFlowStpMlMin: 0,
       columnFlowAtInletMlMin: 0,
       inletLinerFlowMlMin: 0,
       purgeTimeMin: null,
@@ -339,7 +357,7 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
     };
   }
 
-  const ref = REFERENCE_CONDITIONS[inputs.referenceCondition];
+  const ref = REFERENCE_CONDITIONS.NTP;
   const ovenTempK = inputs.ovenTempC + KELVIN_OFFSET;
   const inletTempK = inputs.inletTempC + KELVIN_OFFSET;
   const effectiveIdM = effectiveIdUm * 1e-6;
@@ -478,13 +496,16 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
     inletPressureAbsPa,
     inletPressureGaugePa,
     outletPressureAbsPa,
-    outletFlowMlMin,
+    outletFlowNtpMlMin: outletFlowMlMin,
+    outletFlowStpMlMin: ntpToStp(outletFlowMlMin),
     averageVelocityCmS,
     holdupTimeMin,
     holdupTimeSec,
     splitRatio,
-    splitVentFlowMlMin,
-    totalReferenceFlowMlMin,
+    splitVentFlowNtpMlMin: splitVentFlowMlMin,
+    splitVentFlowStpMlMin: ntpToStp(splitVentFlowMlMin),
+    totalFlowNtpMlMin: totalReferenceFlowMlMin,
+    totalFlowStpMlMin: ntpToStp(totalReferenceFlowMlMin),
     columnFlowAtInletMlMin,
     inletLinerFlowMlMin,
     purgeTimeMin,

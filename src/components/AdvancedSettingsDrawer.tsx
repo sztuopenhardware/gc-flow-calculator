@@ -1,25 +1,21 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-react';
-import { REFERENCE_CONDITIONS, STD_ATM_PA, type PressureUnit, type ReferenceConditionId } from '../physics/constants';
+import { STD_ATM_PA, type PressureUnit } from '../physics/constants';
 import { fromPascals, getPressureUnitDecimals, getPressureUnitStep, toPascals } from '../physics/units';
 import { SliderNumberField } from './SliderNumberField';
 import type { Translations } from '../i18n/translations';
 
 interface AdvancedSettingsDrawerProps {
   t: Translations;
-  referenceCondition: ReferenceConditionId;
   ambientPressurePa: number;
   pressureUnit: PressureUnit;
-  onChangeReference: (ref: ReferenceConditionId) => void;
   onChangeAmbientPa: (pa: number) => void;
 }
 
 export function AdvancedSettingsDrawer({
   t,
-  referenceCondition,
   ambientPressurePa,
   pressureUnit,
-  onChangeReference,
   onChangeAmbientPa,
 }: AdvancedSettingsDrawerProps) {
   const [open, setOpen] = useState(false);
@@ -43,29 +39,6 @@ export function AdvancedSettingsDrawer({
 
       {open && (
         <div className="collapsible-body">
-          <div className="adv-group">
-            <div className="field-label">{t.referenceCondition}</div>
-            <div className="segmented-grid two-col">
-              {(['NTP', 'STP'] as const).map((refId) => {
-                const spec = REFERENCE_CONDITIONS[refId];
-                const isActive = referenceCondition === refId;
-                return (
-                  <button
-                    key={refId}
-                    type="button"
-                    className={`seg-btn-card ${isActive ? 'active' : ''}`}
-                    onClick={() => onChangeReference(refId)}
-                  >
-                    <span className="seg-btn-title">{spec.id}</span>
-                    <span className="seg-btn-sub">
-                      {refId === 'NTP' ? t.refNtpDesc : t.refStpDesc}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           <div className="adv-group">
             <SliderNumberField
               id="ambient-pressure"

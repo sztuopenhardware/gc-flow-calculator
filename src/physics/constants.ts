@@ -38,6 +38,10 @@ export const REFERENCE_CONDITIONS: Record<ReferenceConditionId, ReferenceConditi
   },
 };
 
+/** Exact ideal-gas volumetric flow conversion factors between NTP (25 °C) and STP (0 °C) at 101.325 kPa. */
+export const NTP_TO_STP_FACTOR = REFERENCE_CONDITIONS.STP.tempK / REFERENCE_CONDITIONS.NTP.tempK;
+export const STP_TO_NTP_FACTOR = REFERENCE_CONDITIONS.NTP.tempK / REFERENCE_CONDITIONS.STP.tempK;
+
 export interface ColumnPreset {
   readonly id: string;
   readonly label: string;

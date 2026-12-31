@@ -17,7 +17,8 @@ An open-source, clean-room web calculator for capillary gas chromatography (GC) 
   - Split vent flow ↔ Split ratio bidirectional lock / 分流出口流量 ↔ 分流比双向联动
   - Inlet liner actual volumetric flow / 进样口衬管实际体积流量
   - Suggested splitless purge time (`2×` liner volume sweep) / 建议不分流吹扫时间
-- **Reference Conditions & Altitude / 标况与高原大气压**：高级设置支持 `NTP (25 °C, 101.325 kPa)` / `STP (0 °C, 101.325 kPa)` 切换及当地大气压微调。
+- **Dual NTP / STP Side-by-Side Comparison / 双标况同屏对照编辑**：所有标况体积流量（柱出口流量、分流出口流量、总流量）同时展示 **NTP (`25 °C, 101.325 kPa`, `mL/min`)** 与 **STP (`0 °C, 101.325 kPa`, `sccm`)**，分别对应 **GC Calculators** 与常见实验 **MFC** 标定口径。柱出口与分流出口均提供双可编辑输入框，输入任意一个即实时换算另一个并保持物理摩尔流量一致，无需来回切换。
+- **Altitude Ambient Pressure / 当地大气压微调**：高级设置支持调整当地环境大气压（海平面 `101.325 kPa` / 高原 `85.0 kPa`）。
 - **Presets & Shareable URL / 柱规格预设与链接分享**：内置 6 种常用毛细管柱规格快捷预设，完整状态同步至 URL 查询参数，一键复制分享链接。
 - **Bilingual & Responsive / 双语响应式**：简体中文 / English 一键切换，兼容桌面双栏与移动端单栏操作。
 
@@ -33,6 +34,8 @@ An open-source, clean-room web calculator for capillary gas chromatography (GC) 
   - He, H₂: NIST power-law fits anchored at $T_0 = 273.15\text{ K}$
   - N₂, Ar, Air: Sutherland correlations anchored at $T_0 = 273.15\text{ K}$
   - Ar/CH₄ (95:5): Wilke binary mixture rule combining Ar and CH₄ Sutherland models
+- **Dual Reference Flow Conversion**:
+  $$F_{\text{STP}}\,(0\,^\circ\text{C},\,\text{sccm}) = F_{\text{NTP}}\,(25\,^\circ\text{C},\,\text{mL/min}) \times \frac{273.15}{298.15} \approx 0.91615 \times F_{\text{NTP}}$$
 - **Inlet Liner Flow & Purge Time**:
   - Ideal gas conversion from $(T_{\text{ref}}, P_{\text{ref}})$ to $(T_{\text{inlet}}, P_i)$
   - Suggested splitless purge time: $t_{\text{purge}} = 2 \times V_{\text{liner}} / F_{\text{col,inlet}}$

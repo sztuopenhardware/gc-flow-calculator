@@ -801,6 +801,91 @@ input {
   border-right: 1px solid var(--border);
 }
 
+/* Dual NTP / STP flow inputs */
+.dual-flow-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.dual-flow-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dual-flow-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.dual-flow-tag-stp {
+  color: #0369a1;
+}
+
+.dual-input-wrap {
+  width: 100%;
+}
+
+.dual-flow-slider {
+  margin-top: 2px;
+}
+
+/* Dual total flow readout bar */
+.total-flow-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px dashed var(--border-strong);
+}
+
+.total-flow-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.total-flow-values {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.total-chip {
+  font-size: 0.78rem;
+  color: var(--text);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.total-chip-stp {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+}
+
+.total-chip-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.formula-subnote {
+  margin: 6px 0 0;
+  font-size: 0.77rem;
+  color: var(--text-muted);
+}
+
 /* Metrics tiles */
 .metric-pair {
   display: grid;
@@ -1067,6 +1152,10 @@ input {
   }
 
   .segmented-grid.two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dual-flow-inputs {
     grid-template-columns: minmax(0, 1fr);
   }
 

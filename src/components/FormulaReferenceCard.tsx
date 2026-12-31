@@ -42,6 +42,15 @@ export function FormulaReferenceCard({ t }: FormulaReferenceCardProps) {
           </div>
 
           <div className="formula-item">
+            <h4>{t.formulaRefConversionTitle}</h4>
+            <pre className="formula-code">
+              {`F_STP (0 °C, sccm) = F_NTP (25 °C, mL/min) × (273.15 / 298.15)
+                   ≈ 0.91615 × F_NTP`}
+            </pre>
+            <p className="formula-subnote">{t.formulaRefConversionNote}</p>
+          </div>
+
+          <div className="formula-item">
             <h4>{t.formulaHoldupTitle}</h4>
             <pre className="formula-code">t_M = L / ū</pre>
           </div>

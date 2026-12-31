@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_INPUTS, type CalculatorInputs } from '../calculator';
+import { DEFAULT_INPUTS, stpToNtp, type CalculatorInputs } from '../calculator';
 import { decodeStateFromSearchParams, encodeStateToSearchParams } from '../urlState';
 
 describe('URL state serialization', () => {
-  it('round-trips full calculator state and language', () => {
+  it('round-trips full calculator state and language without redundant ref param', () => {
     const custom: CalculatorInputs = {
       ...DEFAULT_INPUTS,
       gasId: 'ArMe',
@@ -12,7 +12,6 @@ describe('URL state serialization', () => {
       filmUm: 0.5,
       ovenTempC: 185,
       pressureUnit: 'kPa',
-      referenceCondition: 'STP',
       ambientPressurePa: 85000,
       outletMode: 'custom',
       customOutletPressurePa: 120000,
@@ -25,6 +24,8 @@ describe('URL state serialization', () => {
     };
 
     const params = encodeStateToSearchParams(custom, 'en');
+    expect(params.has('ref')).toBe(false);
+
     const decoded = decodeStateFromSearchParams(params.toString(), 'zh');
 
     expect(decoded.lang).toBe('en');
@@ -34,7 +35,6 @@ describe('URL state serialization', () => {
     expect(decoded.inputs.filmUm).toBe(0.5);
     expect(decoded.inputs.ovenTempC).toBe(185);
     expect(decoded.inputs.pressureUnit).toBe('kPa');
-    expect(decoded.inputs.referenceCondition).toBe('STP');
     expect(decoded.inputs.ambientPressurePa).toBe(85000);
     expect(decoded.inputs.outletMode).toBe('custom');
     expect(decoded.inputs.customOutletPressurePa).toBe(120000);
@@ -44,6 +44,15 @@ describe('URL state serialization', () => {
     expect(decoded.inputs.splitVentFlowMlMin).toBe(42.5);
     expect(decoded.inputs.inletTempC).toBe(280);
     expect(decoded.inputs.linerVolumeUl).toBe(400);
+  });
+
+  it('converts legacy ref=STP flow query params into canonical NTP', () => {
+    const decoded = decodeStateFromSearchParams(
+      '?ref=STP&lock=flow&F=1&slock=ventFlow&sv=18.323',
+      'zh',
+    );
+    expect(decoded.inputs.outletFlowMlMin).toBeCloseTo(stpToNtp(1), 8);
+    expect(decoded.inputs.splitVentFlowMlMin).toBeCloseTo(stpToNtp(18.323), 8);
   });
 
   it('gracefully falls back on corrupted or partial query parameters', () => {
@@ -57,7 +66,7 @@ describe('URL state serialization', () => {
     expect(decoded.inputs.idUm).toBe(DEFAULT_INPUTS.idUm);
     expect(decoded.inputs.pressureUnit).toBe(DEFAULT_INPUTS.pressureUnit);
     expect(decoded.inputs.primaryLock).toBe(DEFAULT_INPUTS.primaryLock);
-    expect(decoded.inputs.referenceCondition).toBe(DEFAULT_INPUTS.referenceCondition);
+    expect(decoded.inputs.outletFlowMlMin).toBe(DEFAULT_INPUTS.outletFlowMlMin);
     expect(decoded.inputs.ovenTempC).toBe(150);
   });
 });

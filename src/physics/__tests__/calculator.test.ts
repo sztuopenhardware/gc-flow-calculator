@@ -2,17 +2,19 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_INPUTS,
   calculateGC,
+  ntpToStp,
+  stpToNtp,
   type CalculatorInputs,
   type OutletPressureMode,
 } from '../calculator';
-import { PSI_TO_PA, STD_ATM_PA } from '../constants';
+import { NTP_TO_STP_FACTOR, PSI_TO_PA, STD_ATM_PA, STP_TO_NTP_FACTOR } from '../constants';
 import { fromPascals, toPascals } from '../units';
 
 function relError(a: number, b: number): number {
   return Math.abs(a - b) / Math.max(1e-15, Math.abs(b));
 }
 
-describe('GC pressure/flow physics calculator', () => {
+describe('GC pressure/flow physics calculator (dual NTP/STP)', () => {
   it('matches classic GC reference point (30m x 250um x 0.25um, He, 100C, 1.0 mL/min NTP, 1 Atm)', () => {
     const out = calculateGC({
       ...DEFAULT_INPUTS,
@@ -23,7 +25,6 @@ describe('GC pressure/flow physics calculator', () => {
       ovenTempC: 100,
       outletMode: 'atm',
       ambientPressurePa: STD_ATM_PA,
-      referenceCondition: 'NTP',
       primaryLock: 'flow',
       outletFlowMlMin: 1.0,
     });
@@ -31,6 +32,8 @@ describe('GC pressure/flow physics calculator', () => {
     expect(out.valid).toBe(true);
     expect(out.errors).toHaveLength(0);
     expect(out.warnings).toHaveLength(0);
+    expect(out.outletFlowNtpMlMin).toBeCloseTo(1.0, 10);
+    expect(out.outletFlowStpMlMin).toBeCloseTo(273.15 / 298.15, 10);
     expect(out.inletPressureGaugePa / 1000).toBeGreaterThan(100);
     expect(out.inletPressureGaugePa / 1000).toBeLessThan(103);
     expect(fromPascals(out.inletPressureGaugePa, 'psi')).toBeGreaterThan(14.5);
@@ -43,7 +46,7 @@ describe('GC pressure/flow physics calculator', () => {
     expect(out.velocityStatus).toBe('optimal');
   });
 
-  it('achieves < 1e-8 round-trip consistency across flow, pressure, and velocity modes', () => {
+  it('maintains exact NTP/STP ratio across outlet modes and lock modes', () => {
     const outletModes: OutletPressureMode[] = ['atm', 'vacuum', 'custom'];
 
     for (const outletMode of outletModes) {
@@ -58,13 +61,18 @@ describe('GC pressure/flow physics calculator', () => {
 
       const fromFlow = calculateGC(base);
       expect(fromFlow.valid).toBe(true);
+      expect(fromFlow.outletFlowStpMlMin / fromFlow.outletFlowNtpMlMin).toBeCloseTo(
+        NTP_TO_STP_FACTOR,
+        12,
+      );
 
       const fromPressure = calculateGC({
         ...base,
         primaryLock: 'pressure',
         inletPressureGaugePa: fromFlow.inletPressureGaugePa,
       });
-      expect(relError(fromPressure.outletFlowMlMin, fromFlow.outletFlowMlMin)).toBeLessThan(1e-8);
+      expect(relError(fromPressure.outletFlowNtpMlMin, fromFlow.outletFlowNtpMlMin)).toBeLessThan(1e-8);
+      expect(relError(fromPressure.outletFlowStpMlMin, fromFlow.outletFlowStpMlMin)).toBeLessThan(1e-8);
       expect(relError(fromPressure.averageVelocityCmS, fromFlow.averageVelocityCmS)).toBeLessThan(1e-8);
 
       const fromVelocity = calculateGC({
@@ -73,8 +81,30 @@ describe('GC pressure/flow physics calculator', () => {
         averageVelocityCmS: fromFlow.averageVelocityCmS,
       });
       expect(relError(fromVelocity.inletPressureAbsPa, fromFlow.inletPressureAbsPa)).toBeLessThan(1e-8);
-      expect(relError(fromVelocity.outletFlowMlMin, fromFlow.outletFlowMlMin)).toBeLessThan(1e-8);
+      expect(relError(fromVelocity.outletFlowNtpMlMin, fromFlow.outletFlowNtpMlMin)).toBeLessThan(1e-8);
+      expect(relError(fromVelocity.outletFlowStpMlMin, fromFlow.outletFlowStpMlMin)).toBeLessThan(1e-8);
     }
+  });
+
+  it('supports bidirectional NTP <-> STP conversion accurately', () => {
+    const fromNtp = calculateGC({
+      ...DEFAULT_INPUTS,
+      primaryLock: 'flow',
+      outletFlowMlMin: 1.0,
+    });
+    expect(fromNtp.outletFlowNtpMlMin).toBeCloseTo(1.0, 10);
+    expect(fromNtp.outletFlowStpMlMin).toBeCloseTo(0.9161495891329867, 10);
+
+    // Entering 1.000 sccm STP corresponds to 298.15 / 273.15 = 1.0915248 mL/min NTP
+    const fromStp = calculateGC({
+      ...DEFAULT_INPUTS,
+      primaryLock: 'flow',
+      outletFlowMlMin: stpToNtp(1.0),
+    });
+    expect(fromStp.outletFlowStpMlMin).toBeCloseTo(1.0, 10);
+    expect(fromStp.outletFlowNtpMlMin).toBeCloseTo(STP_TO_NTP_FACTOR, 10);
+    expect(fromStp.inletPressureGaugePa).toBeGreaterThan(fromNtp.inletPressureGaugePa);
+    expect(stpToNtp(ntpToStp(3.456))).toBeCloseTo(3.456, 12);
   });
 
   it('handles very small and very large velocity targets in Po > 0 solver', () => {
@@ -127,14 +157,15 @@ describe('GC pressure/flow physics calculator', () => {
       outletFlowMlMin: 1.0,
     });
 
-    // Constant flow: flow stays fixed, inlet pressure rises
+    // Constant flow: flow stays fixed (both NTP & STP), inlet pressure rises
     const constFlow250 = calculateGC({
       ...DEFAULT_INPUTS,
       ovenTempC: 250,
       primaryLock: 'flow',
       outletFlowMlMin: 1.0,
     });
-    expect(constFlow250.outletFlowMlMin).toBeCloseTo(1.0, 10);
+    expect(constFlow250.outletFlowNtpMlMin).toBeCloseTo(1.0, 10);
+    expect(constFlow250.outletFlowStpMlMin).toBeCloseTo(base100.outletFlowStpMlMin, 10);
     expect(constFlow250.inletPressureGaugePa).toBeGreaterThan(base100.inletPressureGaugePa);
 
     // Constant pressure: gauge pressure stays fixed, flow drops
@@ -145,7 +176,7 @@ describe('GC pressure/flow physics calculator', () => {
       inletPressureGaugePa: base100.inletPressureGaugePa,
     });
     expect(constPres250.inletPressureGaugePa).toBeCloseTo(base100.inletPressureGaugePa, 8);
-    expect(constPres250.outletFlowMlMin).toBeLessThan(base100.outletFlowMlMin);
+    expect(constPres250.outletFlowNtpMlMin).toBeLessThan(base100.outletFlowNtpMlMin);
 
     // Constant velocity: velocity stays fixed, inlet pressure rises
     const constVel250 = calculateGC({
@@ -156,25 +187,6 @@ describe('GC pressure/flow physics calculator', () => {
     });
     expect(constVel250.averageVelocityCmS).toBeCloseTo(base100.averageVelocityCmS, 10);
     expect(constVel250.inletPressureGaugePa).toBeGreaterThan(base100.inletPressureGaugePa);
-  });
-
-  it('scales volumetric flow exactly by 273.15 / 298.15 between NTP and STP at fixed pressure', () => {
-    const ntp = calculateGC({
-      ...DEFAULT_INPUTS,
-      primaryLock: 'pressure',
-      inletPressureGaugePa: 100000,
-      referenceCondition: 'NTP',
-    });
-    const stp = calculateGC({
-      ...DEFAULT_INPUTS,
-      primaryLock: 'pressure',
-      inletPressureGaugePa: 100000,
-      referenceCondition: 'STP',
-    });
-
-    expect(stp.outletFlowMlMin / ntp.outletFlowMlMin).toBeCloseTo(273.15 / 298.15, 10);
-    // Physical linear velocity is independent of volumetric reporting condition
-    expect(stp.averageVelocityCmS).toBeCloseTo(ntp.averageVelocityCmS, 10);
   });
 
   it('adjusts gauge pressure correctly for high-altitude ambient pressure', () => {
@@ -209,34 +221,42 @@ describe('GC pressure/flow physics calculator', () => {
     expect(toPascals(1, 'psi')).toBeCloseTo(PSI_TO_PA, 10);
   });
 
-  it('computes split ratio / vent flow bidirectional lock, liner flow, and purge time', () => {
+  it('computes dual NTP/STP split vent, total flow, invariant liner flow, and purge time', () => {
     const byRatio = calculateGC({
       ...DEFAULT_INPUTS,
       primaryLock: 'flow',
       outletFlowMlMin: 1.0,
       splitLock: 'ratio',
-      splitRatio: 50,
+      splitRatio: 20,
       inletTempC: 250,
       linerVolumeUl: 900,
     });
-    expect(byRatio.splitVentFlowMlMin).toBeCloseTo(50, 10);
-    expect(byRatio.totalReferenceFlowMlMin).toBeCloseTo(51, 10);
+    expect(byRatio.splitVentFlowNtpMlMin).toBeCloseTo(20, 10);
+    expect(byRatio.splitVentFlowStpMlMin).toBeCloseTo(20 * NTP_TO_STP_FACTOR, 10);
+    expect(byRatio.totalFlowNtpMlMin).toBeCloseTo(21, 10);
+    expect(byRatio.totalFlowStpMlMin).toBeCloseTo(21 * NTP_TO_STP_FACTOR, 10);
     expect(byRatio.inletLinerFlowMlMin).toBeGreaterThan(0);
-    expect(byRatio.inletLinerFlowMlMin).toBeLessThan(byRatio.totalReferenceFlowMlMin);
+    expect(byRatio.inletLinerFlowMlMin).toBeLessThan(byRatio.totalFlowNtpMlMin);
     expect(byRatio.purgeTimeMin).not.toBeNull();
     expect(byRatio.purgeTimeMin!).toBeCloseTo(
       (2 * 0.9) / byRatio.columnFlowAtInletMlMin,
       10,
     );
 
-    const byVent = calculateGC({
+    // Entering split vent directly in STP (18.323 sccm -> 20.000 mL/min NTP)
+    const ventStpInput = 18.322991782659734;
+    const byVentStp = calculateGC({
       ...DEFAULT_INPUTS,
       primaryLock: 'flow',
-      outletFlowMlMin: 2.0,
+      outletFlowMlMin: 1.0,
       splitLock: 'ventFlow',
-      splitVentFlowMlMin: 40,
+      splitVentFlowMlMin: stpToNtp(ventStpInput),
     });
-    expect(byVent.splitRatio).toBeCloseTo(20, 10);
+    expect(byVentStp.splitVentFlowStpMlMin).toBeCloseTo(ventStpInput, 8);
+    expect(byVentStp.splitVentFlowNtpMlMin).toBeCloseTo(20, 8);
+    expect(byVentStp.splitRatio).toBeCloseTo(20, 8);
+    expect(byVentStp.inletLinerFlowMlMin).toBeCloseTo(byRatio.inletLinerFlowMlMin, 8);
+    expect(byVentStp.columnFlowAtInletMlMin).toBeCloseTo(byRatio.columnFlowAtInletMlMin, 8);
   });
 
   it('flags invalid geometry and insufficient pressure drop cleanly', () => {
@@ -264,7 +284,8 @@ describe('GC pressure/flow physics calculator', () => {
     });
     expect(noDrop.valid).toBe(true);
     expect(noDrop.warnings).toContain('insufficient_pressure_drop');
-    expect(noDrop.outletFlowMlMin).toBe(0);
+    expect(noDrop.outletFlowNtpMlMin).toBe(0);
+    expect(noDrop.outletFlowStpMlMin).toBe(0);
     expect(noDrop.averageVelocityCmS).toBe(0);
     expect(noDrop.holdupTimeMin).toBeNull();
   });
