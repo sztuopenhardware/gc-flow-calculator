@@ -42,6 +42,7 @@ import { VelocityGauge } from './components/VelocityGauge';
 import { AdvancedSettingsDrawer } from './components/AdvancedSettingsDrawer';
 import { FormulaReferenceCard } from './components/FormulaReferenceCard';
 import { MemsMetricsCard, PressureFlowRatioBox } from './components/MemsMetricsCard';
+import { BackgroundPattern } from './components/BackgroundPattern';
 
 function getInitialState() {
   const defaultLang = detectDefaultLanguage();
@@ -363,17 +364,22 @@ export function App() {
   const lengthDecimals = inputs.geometry === 'rectangular' ? 2 : 1;
 
   return (
-    <div className="page-shell">
-      <div className="app-container">
+    <>
+      <BackgroundPattern />
+      <div className="app-layer">
         <HeaderBar
           t={t}
+          geometry={inputs.geometry}
           copied={copied}
+          onSelectGeometry={handleSelectGeometry}
           onToggleLanguage={() => setLang((prev) => (prev === 'zh' ? 'en' : 'zh'))}
           onCopyShareLink={handleCopyShareLink}
           onReset={handleReset}
         />
 
-        <ColumnPresetsBar
+        <div className="page-shell">
+          <div className="app-container">
+            <ColumnPresetsBar
           t={t}
           geometry={inputs.geometry}
           lengthM={inputs.lengthM}
@@ -452,26 +458,9 @@ export function App() {
             <section className="card">
               <div className="card-header-row">
                 <h2 className="section-title">{t.columnSection}</h2>
-                <div className="segmented-inline" role="radiogroup" aria-label={t.columnSection}>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={inputs.geometry === 'circular'}
-                    className={`seg-btn ${inputs.geometry === 'circular' ? 'active' : ''}`}
-                    onClick={() => handleSelectGeometry('circular')}
-                  >
-                    {t.geoCircular}
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={inputs.geometry === 'rectangular'}
-                    className={`seg-btn ${inputs.geometry === 'rectangular' ? 'active' : ''}`}
-                    onClick={() => handleSelectGeometry('rectangular')}
-                  >
-                    {t.geoRectangular}
-                  </button>
-                </div>
+                <span className="ref-pill">
+                  {inputs.geometry === 'circular' ? t.geoCircular : t.geoRectangular}
+                </span>
               </div>
               <div className="fields-stack">
                 <SliderNumberField
@@ -891,7 +880,9 @@ export function App() {
           <span>·</span>
           <span className="mono">{t.dualRefPill} · 101.325 kPa</span>
         </footer>
+          </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

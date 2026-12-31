@@ -1,9 +1,13 @@
 import { Check, Gauge, Languages, RotateCcw, Share2 } from 'lucide-react';
+import type { ColumnGeometry } from '../physics/calculator';
 import type { Translations } from '../i18n/translations';
+import { TopNavRadio } from './TopNavRadio';
 
 interface HeaderBarProps {
   t: Translations;
+  geometry: ColumnGeometry;
   copied: boolean;
+  onSelectGeometry: (geometry: ColumnGeometry) => void;
   onToggleLanguage: () => void;
   onCopyShareLink: () => void;
   onReset: () => void;
@@ -11,42 +15,71 @@ interface HeaderBarProps {
 
 export function HeaderBar({
   t,
+  geometry,
   copied,
+  onSelectGeometry,
   onToggleLanguage,
   onCopyShareLink,
   onReset,
 }: HeaderBarProps) {
+  const navItems = [
+    { id: 'circular' as const, label: t.geoCircular },
+    { id: 'rectangular' as const, label: t.geoRectangular },
+  ];
+
   return (
-    <header className="app-header">
-      <div className="brand">
-        <div className="brand-icon" aria-hidden="true">
-          <Gauge size={22} strokeWidth={2.2} />
+    <header className="sticky-header">
+      <div className="header-inner">
+        <div className="brand">
+          <div className="brand-icon" aria-hidden="true">
+            <Gauge size={20} strokeWidth={2.2} />
+          </div>
+          <div className="brand-text">
+            <h1 className="brand-title">{t.appTitle}</h1>
+            <span className="brand-badge mono">{t.dualRefPill}</span>
+          </div>
         </div>
-        <div>
-          <h1 className="brand-title">{t.appTitle}</h1>
-          <p className="brand-subtitle">{t.appSubtitle}</p>
+
+        <div className="nav-center">
+          <TopNavRadio
+            items={navItems}
+            value={geometry}
+            onChange={onSelectGeometry}
+            name="gc-geometry-nav"
+            legend={t.columnSection}
+          />
         </div>
-      </div>
 
-      <div className="header-actions">
-        <button
-          type="button"
-          className={`btn btn-secondary ${copied ? 'btn-success' : ''}`}
-          onClick={onCopyShareLink}
-        >
-          {copied ? <Check size={15} /> : <Share2 size={15} />}
-          <span>{copied ? t.copied : t.copyLink}</span>
-        </button>
+        <div className="header-actions">
+          <button
+            type="button"
+            className={`pill-action-btn ${copied ? 'is-success' : ''}`}
+            onClick={onCopyShareLink}
+            title={t.copyLink}
+          >
+            {copied ? <Check size={14} /> : <Share2 size={14} />}
+            <span>{copied ? t.copied : t.copyLink}</span>
+          </button>
 
-        <button type="button" className="btn btn-secondary" onClick={onReset}>
-          <RotateCcw size={15} />
-          <span>{t.reset}</span>
-        </button>
+          <button
+            type="button"
+            className="pill-action-btn"
+            onClick={onReset}
+            title={t.reset}
+          >
+            <RotateCcw size={14} />
+            <span>{t.reset}</span>
+          </button>
 
-        <button type="button" className="btn btn-outline" onClick={onToggleLanguage}>
-          <Languages size={15} />
-          <span>{t.langToggleLabel}</span>
-        </button>
+          <button
+            type="button"
+            className="pill-action-btn pill-action-accent"
+            onClick={onToggleLanguage}
+          >
+            <Languages size={14} />
+            <span>{t.langToggleLabel}</span>
+          </button>
+        </div>
       </div>
     </header>
   );
