@@ -49,7 +49,7 @@ export function MemsMetricsCard({ t, outputs, pressureUnit }: MemsMetricsCardPro
     <section className="card mems-card" data-testid="mems-metrics-card">
       <div className="card-header-row">
         <h2 className="section-title">
-          <Ruler size={17} />
+          <Ruler size={17} aria-hidden="true" />
           <span>{t.memsCardTitle}</span>
         </h2>
         <span className="ref-pill mono">

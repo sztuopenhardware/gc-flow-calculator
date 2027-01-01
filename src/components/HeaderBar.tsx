@@ -57,9 +57,13 @@ export function HeaderBar({
             onClick={onCopyShareLink}
             title={t.copyLink}
           >
-            {copied ? <Check size={14} /> : <Share2 size={14} />}
+            {copied ? <Check size={14} aria-hidden="true" /> : <Share2 size={14} aria-hidden="true" />}
             <span>{copied ? t.copied : t.copyLink}</span>
           </button>
+
+          <span className="visually-hidden" role="status" aria-live="polite">
+            {copied ? t.copied : ''}
+          </span>
 
           <button
             type="button"
@@ -67,7 +71,7 @@ export function HeaderBar({
             onClick={onReset}
             title={t.reset}
           >
-            <RotateCcw size={14} />
+            <RotateCcw size={14} aria-hidden="true" />
             <span>{t.reset}</span>
           </button>
 
@@ -76,7 +80,7 @@ export function HeaderBar({
             className="pill-action-btn pill-action-accent"
             onClick={onToggleLanguage}
           >
-            <Languages size={14} />
+            <Languages size={14} aria-hidden="true" />
             <span>{t.langToggleLabel}</span>
           </button>
         </div>

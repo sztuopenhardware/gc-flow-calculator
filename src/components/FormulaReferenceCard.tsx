@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
+import { BookOpen, ChevronDown } from 'lucide-react';
 import { GASES, GAS_ORDER } from '../physics/gases';
 import type { Translations } from '../i18n/translations';
 
@@ -8,25 +7,17 @@ interface FormulaReferenceCardProps {
 }
 
 export function FormulaReferenceCard({ t }: FormulaReferenceCardProps) {
-  const [open, setOpen] = useState(false);
-
   return (
-    <section className="card collapsible-card">
-      <button
-        type="button"
-        className="collapsible-trigger"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-      >
+    <details className="card collapsible-card">
+      <summary className="collapsible-trigger">
         <span className="section-title-inline">
-          <BookOpen size={16} />
+          <BookOpen size={16} aria-hidden="true" />
           <span>{t.formulaReference}</span>
         </span>
-        {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-      </button>
+        <ChevronDown size={18} className="disclosure-chevron" aria-hidden="true" />
+      </summary>
 
-      {open && (
-        <div className="collapsible-body formula-body">
+      <div className="collapsible-body formula-body">
           <div className="formula-item">
             <h4>{t.formulaPoiseuilleTitle}</h4>
             <pre className="formula-code">
@@ -89,8 +80,7 @@ t_purge = 2 · V_liner / F_col,inlet`}
 
           <p className="formula-note">{t.formulaRefNote}</p>
           <p className="formula-disclaimer">{t.formulaDisclaimer}</p>
-        </div>
-      )}
-    </section>
+      </div>
+    </details>
   );
 }

@@ -65,6 +65,7 @@ export function ColumnPresetsBar({
                   key={preset.id}
                   type="button"
                   className={`preset-chip ${isActive ? 'active' : ''}`}
+                  aria-pressed={isActive}
                   onClick={() => onSelectCircular(preset)}
                 >
                   <span className="preset-chip-dim">{preset.label}</span>
@@ -83,6 +84,7 @@ export function ColumnPresetsBar({
                   key={preset.id}
                   type="button"
                   className={`preset-chip ${isActive ? 'active' : ''}`}
+                  aria-pressed={isActive}
                   onClick={() => onSelectMems(preset)}
                 >
                   <span className="preset-chip-dim">{preset.label}</span>

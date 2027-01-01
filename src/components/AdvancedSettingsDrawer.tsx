@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { ChevronDown, ChevronUp, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { STD_ATM_PA, type PressureUnit } from '../physics/constants';
 import { fromPascals, getPressureUnitDecimals, getPressureUnitStep, toPascals } from '../physics/units';
 import { SliderNumberField } from './SliderNumberField';
@@ -18,59 +17,53 @@ export function AdvancedSettingsDrawer({
   pressureUnit,
   onChangeAmbientPa,
 }: AdvancedSettingsDrawerProps) {
-  const [open, setOpen] = useState(false);
   const unitDecimals = getPressureUnitDecimals(pressureUnit);
   const unitStep = getPressureUnitStep(pressureUnit);
 
   return (
-    <section className="card collapsible-card">
-      <button
-        type="button"
-        className="collapsible-trigger"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-      >
+    <details className="card collapsible-card">
+      <summary className="collapsible-trigger">
         <span className="section-title-inline">
-          <SlidersHorizontal size={16} />
+          <SlidersHorizontal size={16} aria-hidden="true" />
           <span>{t.advancedSettings}</span>
         </span>
-        {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-      </button>
+        <ChevronDown size={18} className="disclosure-chevron" aria-hidden="true" />
+      </summary>
 
-      {open && (
-        <div className="collapsible-body">
-          <div className="adv-group">
-            <SliderNumberField
-              id="ambient-pressure"
-              label={t.ambientPressure}
-              unit={pressureUnit}
-              value={fromPascals(ambientPressurePa, pressureUnit)}
-              min={Number(fromPascals(50000, pressureUnit).toFixed(unitDecimals))}
-              max={Number(fromPascals(115000, pressureUnit).toFixed(unitDecimals))}
-              step={unitStep}
-              decimals={unitDecimals}
-              showSlider={false}
-              onChange={(val) => onChangeAmbientPa(Math.max(1000, toPascals(val, pressureUnit)))}
-            />
-            <div className="quick-chip-row">
-              <button
-                type="button"
-                className={`quick-chip ${Math.abs(ambientPressurePa - STD_ATM_PA) < 10 ? 'active' : ''}`}
-                onClick={() => onChangeAmbientPa(STD_ATM_PA)}
-              >
-                {t.seaLevelBtn}
-              </button>
-              <button
-                type="button"
-                className={`quick-chip ${Math.abs(ambientPressurePa - 85000) < 10 ? 'active' : ''}`}
-                onClick={() => onChangeAmbientPa(85000)}
-              >
-                {t.plateauBtn}
-              </button>
-            </div>
+      <div className="collapsible-body">
+        <div className="adv-group">
+          <SliderNumberField
+            id="ambient-pressure"
+            label={t.ambientPressure}
+            unit={pressureUnit}
+            value={fromPascals(ambientPressurePa, pressureUnit)}
+            min={Number(fromPascals(50000, pressureUnit).toFixed(unitDecimals))}
+            max={Number(fromPascals(115000, pressureUnit).toFixed(unitDecimals))}
+            step={unitStep}
+            decimals={unitDecimals}
+            showSlider={false}
+            onChange={(val) => onChangeAmbientPa(Math.max(1000, toPascals(val, pressureUnit)))}
+          />
+          <div className="quick-chip-row">
+            <button
+              type="button"
+              className={`quick-chip ${Math.abs(ambientPressurePa - STD_ATM_PA) < 10 ? 'active' : ''}`}
+              aria-pressed={Math.abs(ambientPressurePa - STD_ATM_PA) < 10}
+              onClick={() => onChangeAmbientPa(STD_ATM_PA)}
+            >
+              {t.seaLevelBtn}
+            </button>
+            <button
+              type="button"
+              className={`quick-chip ${Math.abs(ambientPressurePa - 85000) < 10 ? 'active' : ''}`}
+              aria-pressed={Math.abs(ambientPressurePa - 85000) < 10}
+              onClick={() => onChangeAmbientPa(85000)}
+            >
+              {t.plateauBtn}
+            </button>
           </div>
         </div>
-      )}
-    </section>
+      </div>
+    </details>
   );
 }

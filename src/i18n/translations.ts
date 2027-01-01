@@ -4,6 +4,7 @@ import type { Language } from '../physics/urlState';
 export interface Translations {
   appTitle: string;
   appSubtitle: string;
+  skipToMain: string;
   copyLink: string;
   copied: string;
   reset: string;
@@ -120,6 +121,7 @@ export interface Translations {
 const zh: Translations = {
   appTitle: 'GC 压力流量计算器',
   appSubtitle: '基于公开标准物理方程的毛细管气相色谱计算工具',
+  skipToMain: '跳至主内容',
   copyLink: '复制分享链接',
   copied: '已复制链接',
   reset: '重置默认',
@@ -250,6 +252,7 @@ const zh: Translations = {
 const en: Translations = {
   appTitle: 'GC Flow Calculator',
   appSubtitle: 'Open-source capillary GC pressure & flow tool built on published physical equations',
+  skipToMain: 'Skip to main content',
   copyLink: 'Copy Share Link',
   copied: 'Link Copied',
   reset: 'Reset Defaults',

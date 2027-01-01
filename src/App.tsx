@@ -367,6 +367,9 @@ export function App() {
     <>
       <BackgroundPattern />
       <div className="app-layer">
+        <a href="#main-content" className="skip-link visually-hidden">
+          {t.skipToMain}
+        </a>
         <HeaderBar
           t={t}
           geometry={inputs.geometry}
@@ -393,7 +396,7 @@ export function App() {
 
         {outputs.errors.length > 0 && (
           <div className="alert alert-error" role="alert">
-            <AlertCircle size={18} />
+            <AlertCircle size={18} aria-hidden="true" />
             <div>
               <strong>{t.errorPrefix}: </strong>
               {outputs.errors.map((code) => t.errors[code]).join(' ')}
@@ -403,7 +406,7 @@ export function App() {
 
         {outputs.warnings.length > 0 && outputs.errors.length === 0 && (
           <div className="alert alert-warning" role="status">
-            <AlertTriangle size={18} />
+            <AlertTriangle size={18} aria-hidden="true" />
             <div>
               <strong>{t.warningPrefix}: </strong>
               {outputs.warnings.map((code) => t.warnings[code]).join(' ')}
@@ -411,13 +414,13 @@ export function App() {
           </div>
         )}
 
-        <main className="main-grid">
+        <main id="main-content" tabIndex={-1} className="main-grid">
           {/* LEFT COLUMN: Carrier Gas, Column Geometry, Pressure/Flow/Velocity */}
           <div className="grid-col">
             <section className="card">
               <div className="card-header-row">
                 <h2 className="section-title">
-                  <Wind size={17} />
+                  <Wind size={17} aria-hidden="true" />
                   <span>{t.carrierGasSection}</span>
                 </h2>
                 <span className="ref-pill mono">{t.dualRefPill}</span>
@@ -690,7 +693,7 @@ export function App() {
             <section className="card hero-card">
               <div className="hero-top">
                 <span className="hero-label">
-                  <Clock size={16} />
+                  <Clock size={16} aria-hidden="true" />
                   <span>{t.holdupTime}</span>
                 </span>
                 <span className="hero-meta mono">
@@ -722,7 +725,7 @@ export function App() {
             <section className="card">
               <div className="card-header-row">
                 <h2 className="section-title">
-                  <GitBranch size={17} />
+                  <GitBranch size={17} aria-hidden="true" />
                   <span>{t.splitSection}</span>
                 </h2>
               </div>
@@ -790,7 +793,7 @@ export function App() {
 
             <section className="card">
               <h2 className="section-title">
-                <Flame size={17} />
+                <Flame size={17} aria-hidden="true" />
                 <span>{t.inletSection}</span>
               </h2>
 

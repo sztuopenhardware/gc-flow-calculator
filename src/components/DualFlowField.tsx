@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import { Lock, Unlock } from 'lucide-react';
 import { ntpToStp, stpToNtp } from '../physics/calculator';
 import { formatFixed } from '../physics/units';
@@ -139,10 +139,10 @@ export function DualFlowField({
             className={`lock-btn ${locked ? 'locked' : ''}`}
             onClick={onToggleLock}
             title={locked ? lockTooltipActive : lockTooltipInactive}
-            aria-label={locked ? lockTooltipActive : lockTooltipInactive}
+            aria-label={`${label}: ${locked ? lockTooltipActive : lockTooltipInactive}`}
             aria-pressed={locked}
           >
-            {locked ? <Lock size={14} /> : <Unlock size={14} />}
+            {locked ? <Lock size={14} aria-hidden="true" /> : <Unlock size={14} aria-hidden="true" />}
           </button>
         </div>
       </div>
@@ -167,8 +167,9 @@ export function DualFlowField({
               onChange={(e) => handleNtpTextChange(e.target.value)}
               onBlur={handleNtpBlur}
               onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                 if (e.key === 'Enter') {
-                  (e.target as HTMLInputElement).blur();
+                  e.currentTarget.blur();
                 }
               }}
             />
@@ -195,8 +196,9 @@ export function DualFlowField({
               onChange={(e) => handleStpTextChange(e.target.value)}
               onBlur={handleStpBlur}
               onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                 if (e.key === 'Enter') {
-                  (e.target as HTMLInputElement).blur();
+                  e.currentTarget.blur();
                 }
               }}
             />
@@ -215,6 +217,7 @@ export function DualFlowField({
           value={clampedSliderValue}
           disabled={disabled}
           aria-label={`${label} (${ntpLabel})`}
+          aria-valuetext={`${formatFixed(clampedSliderValue, decimals)} ${ntpUnit} (${ntpLabel})`}
           onChange={(e) => {
             const nextNtp = Number(e.target.value);
             if (Number.isFinite(nextNtp)) {
@@ -223,9 +226,7 @@ export function DualFlowField({
               onChangeNtp(nextNtp);
             }
           }}
-          style={{
-            background: `linear-gradient(to right, var(--slider-fill) ${sliderPercent}%, var(--slider-track) ${sliderPercent}%)`,
-          }}
+          style={{ '--slider-progress': `${sliderPercent}%` } as CSSProperties}
         />
         <div className="slider-bounds">
           <span>{min}</span>
