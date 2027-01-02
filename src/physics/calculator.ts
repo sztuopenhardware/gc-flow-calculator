@@ -8,8 +8,10 @@ import {
   STD_ATM_PA,
   STP_TO_NTP_FACTOR,
   type PressureUnit,
+  type StationaryPhaseId,
 } from './constants';
-import { GASES, getGasViscosityPaS, type GasId } from './gases';
+import { GASES, GAS_ORDER, getGasViscosityPaS, type GasId } from './gases';
+import { computeOptimalVelocitiesForAllGases } from './optimalVelocity';
 
 export type ColumnGeometry = 'circular' | 'rectangular';
 export type PrimaryLockMode = 'pressure' | 'flow' | 'velocity';
@@ -77,6 +79,8 @@ export interface CalculatorInputs {
   depthUm: number;
   /** Stationary phase film thickness (µm) — subtracted on both walls (2·df) */
   filmUm: number;
+  /** Stationary phase chemistry used for dynamic optimum velocity calculation */
+  stationaryPhase?: StationaryPhaseId;
   ovenTempC: number;
   pressureUnit: PressureUnit;
   outletMode: OutletPressureMode;
@@ -164,8 +168,16 @@ export interface CalculatorOutputs {
   /** Suggested splitless purge time (s) */
   purgeTimeSec: number | null;
 
+  /** Active stationary phase chemistry */
+  stationaryPhase: StationaryPhaseId;
+  /** Theoretical optimum average linear velocity ū_opt (cm/s) */
+  optimalVelocityPointCmS: number;
   /** Optimal average velocity band for selected carrier gas (cm/s) */
   optimalVelocityCmS: readonly [number, number];
+  /** Dynamic optimal velocity bands for all 6 carrier gases (cm/s) */
+  optimalVelocityByGasCmS: Record<GasId, readonly [number, number]>;
+  /** Minimum theoretical plate height H_min (mm), null when invalid */
+  minPlateHeightMm: number | null;
   velocityStatus: VelocityStatus;
 }
 
@@ -177,6 +189,7 @@ export const DEFAULT_INPUTS: CalculatorInputs = {
   widthUm: DEFAULT_MEMS_GEOMETRY.widthUm,
   depthUm: DEFAULT_MEMS_GEOMETRY.depthUm,
   filmUm: DEFAULT_CIRCULAR_GEOMETRY.filmUm,
+  stationaryPhase: 'cp-sil-5-cb',
   ovenTempC: 100,
   pressureUnit: 'psi',
   outletMode: 'atm',
@@ -347,6 +360,7 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
   const errors: ValidationErrorCode[] = [];
   const warnings: CalculationWarningCode[] = [];
   const gas = GASES[inputs.gasId];
+  const stationaryPhase: StationaryPhaseId = inputs.stationaryPhase ?? 'cp-sil-5-cb';
 
   if (!Number.isFinite(inputs.lengthM) || inputs.lengthM <= 0) {
     errors.push('invalid_length');
@@ -416,6 +430,10 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
   const outletPressureAbsPa = Math.max(0, getOutletPressureAbsPa(inputs));
 
   if (errors.length > 0) {
+    const fallbackRanges = {} as Record<GasId, readonly [number, number]>;
+    for (const gId of GAS_ORDER) {
+      fallbackRanges[gId] = GASES[gId].optimalVelocityCmS;
+    }
     return {
       valid: false,
       errors,
@@ -447,7 +465,11 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
       inletLinerFlowMlMin: 0,
       purgeTimeMin: null,
       purgeTimeSec: null,
+      stationaryPhase,
+      optimalVelocityPointCmS: 0.5 * (gas.optimalVelocityCmS[0] + gas.optimalVelocityCmS[1]),
       optimalVelocityCmS: gas.optimalVelocityCmS,
+      optimalVelocityByGasCmS: fallbackRanges,
+      minPlateHeightMm: null,
       velocityStatus: 'none',
     };
   }
@@ -574,7 +596,23 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
       : null;
   const purgeTimeSec = purgeTimeMin !== null ? purgeTimeMin * 60 : null;
 
-  const [optMin, optMax] = gas.optimalVelocityCmS;
+  const optimalByGas = computeOptimalVelocitiesForAllGases({
+    geometry: inputs.geometry,
+    lengthM: inputs.lengthM,
+    effectiveIdUm,
+    effectiveWidthUm,
+    effectiveDepthUm,
+    filmUm: inputs.filmUm,
+    stationaryPhase,
+    ovenTempC: inputs.ovenTempC,
+    outletPressureAbsPa,
+  });
+  const optimalVelocityByGasCmS = {} as Record<GasId, readonly [number, number]>;
+  for (const gId of GAS_ORDER) {
+    optimalVelocityByGasCmS[gId] = optimalByGas[gId].rangeCmS;
+  }
+  const activeOptimal = optimalByGas[inputs.gasId];
+  const [optMin, optMax] = activeOptimal.rangeCmS;
   let velocityStatus: VelocityStatus;
   if (averageVelocityCmS <= 0) {
     velocityStatus = 'none';
@@ -617,7 +655,11 @@ export function calculateGC(inputs: CalculatorInputs): CalculatorOutputs {
     inletLinerFlowMlMin,
     purgeTimeMin,
     purgeTimeSec,
-    optimalVelocityCmS: gas.optimalVelocityCmS,
+    stationaryPhase,
+    optimalVelocityPointCmS: activeOptimal.optimalCmS,
+    optimalVelocityCmS: activeOptimal.rangeCmS,
+    optimalVelocityByGasCmS,
+    minPlateHeightMm: activeOptimal.minPlateHeightMm,
     velocityStatus,
   };
 }

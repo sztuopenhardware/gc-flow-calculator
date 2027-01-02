@@ -5,6 +5,7 @@ import type { Translations } from '../i18n/translations';
 interface VelocityGaugeProps {
   t: Translations;
   velocityCmS: number;
+  optimalPointCmS: number;
   optimalRange: readonly [number, number];
   status: VelocityStatus;
   viscosityUPaS: number;
@@ -14,16 +15,18 @@ interface VelocityGaugeProps {
 export function VelocityGauge({
   t,
   velocityCmS,
+  optimalPointCmS,
   optimalRange,
   status,
   viscosityUPaS,
   ovenTempC,
 }: VelocityGaugeProps) {
   const [optMin, optMax] = optimalRange;
-  // Choose a comfortable visual scale that keeps the optimum zone centered
-  const scaleMax = Math.max(80, Math.ceil((optMax * 1.8) / 10) * 10);
+  // Choose a comfortable visual scale that keeps the optimum zone visible across heavy/light gases
+  const scaleMax = Math.max(40, Math.ceil((optMax * 1.8) / 10) * 10);
   const optStartPct = Math.max(0, Math.min(100, (optMin / scaleMax) * 100));
   const optWidthPct = Math.max(4, Math.min(100 - optStartPct, ((optMax - optMin) / scaleMax) * 100));
+  const optPointPct = Math.max(0, Math.min(100, (optimalPointCmS / scaleMax) * 100));
   const pointerPct = Math.max(0, Math.min(100, (Math.max(0, velocityCmS) / scaleMax) * 100));
 
   const statusText =
@@ -43,6 +46,11 @@ export function VelocityGauge({
           <strong className="mono">
             {optMin}–{optMax} cm/s
           </strong>
+          {Number.isFinite(optimalPointCmS) && optimalPointCmS > 0 && (
+            <span className="velocity-opt-point mono">
+              {t.optimumPointShort}: {formatFixed(optimalPointCmS, 1)} cm/s
+            </span>
+          )}
         </div>
         <span className={`status-pill status-${status}`}>{statusText}</span>
       </div>
@@ -52,6 +60,9 @@ export function VelocityGauge({
           className="gauge-optimal-zone"
           style={{ left: `${optStartPct}%`, width: `${optWidthPct}%` }}
         />
+        {Number.isFinite(optimalPointCmS) && optimalPointCmS > 0 && (
+          <div className="gauge-opt-tick" style={{ left: `${optPointPct}%` }} />
+        )}
         {velocityCmS > 0 && (
           <div className={`gauge-marker marker-${status}`} style={{ left: `${pointerPct}%` }}>
             <span className="gauge-marker-dot" />

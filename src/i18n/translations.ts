@@ -12,6 +12,38 @@ export interface Translations {
 
   presetsLabel: string;
   memsPresetsLabel: string;
+  summaryTitleMems: string;
+  summaryTitleCircular: string;
+  summaryCopyImage: string;
+  summaryCopiedImage: string;
+  summaryCopyFallback: string;
+  summarySavePng: string;
+  summaryStpBadge: string;
+  summaryStpShortBadge: string;
+  summaryCarrierGas: string;
+  summaryOvenTemp: string;
+  summaryInletPressure: string;
+  summaryOutletFlowStp: string;
+  summaryLength: string;
+  summaryChannelWidth: string;
+  summaryEtchDepth: string;
+  summaryInnerDiameter: string;
+  summaryEffWidth: string;
+  summaryEffDepth: string;
+  summaryEffId: string;
+  summaryFilmThickness: string;
+  summaryEquivId: string;
+  summaryEffectivePrefix: string;
+  summaryUnitFlowStp: string;
+  summaryInvalidNotice: string;
+  summaryResetOrder: string;
+  summaryDragHint: string;
+  summaryTileRoleDesc: string;
+  summaryAnnounceMoved: string;
+  summaryAnnounceGrabbed: string;
+  summaryAnnounceDropped: string;
+  summaryAnnounceCancelled: string;
+  summaryAnnounceReset: string;
   presetStandard: string;
   presetFast: string;
   presetHighRes: string;
@@ -38,6 +70,7 @@ export interface Translations {
   carrierGasSection: string;
   carrierGas: string;
   optimumVelocityRange: string;
+  optimumPointShort: string;
   viscosityAtTemp: string;
   velocityLow: string;
   velocityOptimal: string;
@@ -49,6 +82,7 @@ export interface Translations {
   innerDiameter: string;
   effectiveDiameterHint: string;
   filmThickness: string;
+  stationaryPhase: string;
   ovenTemp: string;
 
   pneumaticsSection: string;
@@ -106,6 +140,13 @@ export interface Translations {
   formulaHoldupTitle: string;
   formulaLinerTitle: string;
   formulaViscosityTitle: string;
+  formulaOptVelocityTitle: string;
+  formulaOptVelocityNote: string;
+  formulaDiffusivityTitle: string;
+  formulaDiffusivityNote: string;
+  formulaPhaseModelsTitle: string;
+  formulaPhase5cbDetail: string;
+  formulaPhasePpuDetail: string;
   formulaDisclaimer: string;
   formulaRefNote: string;
 
@@ -129,6 +170,38 @@ const zh: Translations = {
 
   presetsLabel: '常用柱规格',
   memsPresetsLabel: '常用 MEMS 芯片规格',
+  summaryTitleMems: 'MEMS 参数汇总',
+  summaryTitleCircular: '毛细管参数汇总',
+  summaryCopyImage: '复制图片',
+  summaryCopiedImage: '已复制',
+  summaryCopyFallback: '请保存 PNG',
+  summarySavePng: '保存 PNG',
+  summaryStpBadge: 'STP 0 °C · 101.325 kPa',
+  summaryStpShortBadge: 'STP 0 °C',
+  summaryCarrierGas: '载气',
+  summaryOvenTemp: '柱温',
+  summaryInletPressure: '表压',
+  summaryOutletFlowStp: '流量',
+  summaryLength: '柱长',
+  summaryChannelWidth: '宽度',
+  summaryEtchDepth: '深度',
+  summaryInnerDiameter: '内径',
+  summaryEffWidth: '有效宽',
+  summaryEffDepth: '有效深',
+  summaryEffId: '有效ID',
+  summaryFilmThickness: '膜厚',
+  summaryEquivId: '等效ID',
+  summaryEffectivePrefix: '有效',
+  summaryUnitFlowStp: 'mL/min',
+  summaryInvalidNotice: '参数无效，无法导出',
+  summaryResetOrder: '恢复默认顺序',
+  summaryDragHint: '可拖动排序',
+  summaryTileRoleDesc: '可拖动参数',
+  summaryAnnounceMoved: '{label} 已移至第 {pos} 位',
+  summaryAnnounceGrabbed: '已抓起 {label}，用方向键移动，空格或回车放下，Esc 取消',
+  summaryAnnounceDropped: '{label} 已放置在第 {pos} 位',
+  summaryAnnounceCancelled: '已取消排序',
+  summaryAnnounceReset: '已恢复默认参数顺序',
   presetStandard: '标准柱',
   presetFast: '快速分析',
   presetHighRes: '高分离度',
@@ -155,6 +228,7 @@ const zh: Translations = {
   carrierGasSection: '载气与最佳线速度',
   carrierGas: '载气',
   optimumVelocityRange: '最佳线速度范围',
+  optimumPointShort: '理论最优 ū_opt',
   viscosityAtTemp: '当前柱温黏度',
   velocityLow: '低于最佳范围',
   velocityOptimal: '处于最佳范围',
@@ -166,6 +240,7 @@ const zh: Translations = {
   innerDiameter: '内径 (ID)',
   effectiveDiameterHint: '有效内径 dₑff',
   filmThickness: '膜厚 (df)',
+  stationaryPhase: '固定相材质',
   ovenTemp: '柱温',
 
   pneumaticsSection: '压力 / 流量 / 线速度联动',
@@ -223,6 +298,17 @@ const zh: Translations = {
   formulaHoldupTitle: '死时间（保持时间）',
   formulaLinerTitle: '衬管实际体积流量与建议不分流吹扫时间',
   formulaViscosityTitle: '载气黏度模型（NIST 幂律 / Sutherland / Wilke 混合规则）',
+  formulaOptVelocityTitle: '可压缩 Golay–Giddings 最佳线速度与实用范围 [u_min, u_max]',
+  formulaOptVelocityNote:
+    '实时联动载气、柱长、截面尺寸（圆管 / 2D 矩形）、固定相材质、膜厚、柱温与出口压力（常压 / 真空 GC-MS / 自定义）。以最小塔板高度 H_min 对应理论最优点 ū_opt；推荐范围取非对称高效带：低速侧 H ≤ 1.04·H_min（抑制纵向扩散抬高峰谷），高速侧 OPGV H ≤ 1.10·H_min（兼顾分离速度），仪表盘按四舍五入整数范围判定状态。',
+  formulaDiffusivityTitle: '气相二元扩散系数（Fuller–Schettler–Giddings 与 Blanc 混合律）',
+  formulaDiffusivityNote:
+    '载气扩散体积 V_B（Fuller）：He 2.67、H₂ 6.12、N₂ 18.5、Ar 16.2、Air 19.7、CH₄ 25.14。利用压力不变量 D_m(P)·P = D_m,1atm·P_atm 代入 w(Δp)，在真空出口 Pₒ = 0 时严格无奇异点。',
+  formulaPhaseModelsTitle: '固定相材质传质模型与参考条件（CP-Sil 5 CB / PoraPLOT U）',
+  formulaPhase5cbDetail:
+    '100% PDMS WCOT 均相液膜；基准探针正癸烷（M_A = 142.28 g/mol, V_A = 208.56, k = 5.0）；D_s(T) = 1.25×10⁻⁹·exp[−(14 kJ/mol / R)(1/T − 1/373.15)] m²/s；滑块量程 0–10 µm（首次默认圆管 0.25 µm / 芯片 0 µm）。',
+  formulaPhasePpuDetail:
+    '极性 DVB/EGDMA 多孔聚合物 PLOT 层；轻极性基准探针（M_A = 46 g/mol, V_A = 52, k = 4.0）；D_pore,eff(T) = 1.0×10⁻⁸·√(T/333.15)·exp[−(8 kJ/mol / R)(1/T − 1/333.15)] m²/s，t_ads(T) = 0.8 ms·exp[(16 kJ/mol / R)(1/T − 1/333.15)]；0–1 µm 采用 C¹ 平滑因子 φ(df) = s²(3 − 2s)（df ≥ 1 µm 时 φ = 1）；滑块量程 0–25 µm（首次默认圆管 8.0 µm / 芯片 13.0 µm）。',
   formulaDisclaimer:
     '本项目为完全独立的开源净室实现，基于公开教科书与 NIST 气体物性关联式编写，不包含任何仪器厂商的专有代码或数据库，计算结果可能与特定商业桌面软件存在约 ~1% 的合理模型差异。',
   formulaRefNote: '有效内径 dₑff = d − 2·df；Pᵢ 与 Pₒ 均为绝对压力。',
@@ -260,6 +346,38 @@ const en: Translations = {
 
   presetsLabel: 'Column Presets',
   memsPresetsLabel: 'MEMS Chip Presets',
+  summaryTitleMems: 'MEMS Summary',
+  summaryTitleCircular: 'Capillary Summary',
+  summaryCopyImage: 'Copy',
+  summaryCopiedImage: 'Copied',
+  summaryCopyFallback: 'Save PNG',
+  summarySavePng: 'Save PNG',
+  summaryStpBadge: 'STP 0 °C · 101.325 kPa',
+  summaryStpShortBadge: 'STP 0 °C',
+  summaryCarrierGas: 'Gas',
+  summaryOvenTemp: 'Temp',
+  summaryInletPressure: 'Pin',
+  summaryOutletFlowStp: 'Flow',
+  summaryLength: 'L',
+  summaryChannelWidth: 'W',
+  summaryEtchDepth: 'H',
+  summaryInnerDiameter: 'ID',
+  summaryEffWidth: 'Eff.W',
+  summaryEffDepth: 'Eff.H',
+  summaryEffId: 'Eff.ID',
+  summaryFilmThickness: 'df',
+  summaryEquivId: 'd_eq',
+  summaryEffectivePrefix: 'Eff.',
+  summaryUnitFlowStp: 'mL/min',
+  summaryInvalidNotice: 'Invalid inputs',
+  summaryResetOrder: 'Reset Order',
+  summaryDragHint: 'Drag to reorder',
+  summaryTileRoleDesc: 'Sortable parameter',
+  summaryAnnounceMoved: '{label} moved to position {pos}',
+  summaryAnnounceGrabbed: 'Grabbed {label}. Use arrow keys to move, Space or Enter to drop, Escape to cancel',
+  summaryAnnounceDropped: '{label} dropped at position {pos}',
+  summaryAnnounceCancelled: 'Reordering cancelled',
+  summaryAnnounceReset: 'Parameter order reset to default',
   presetStandard: 'Standard',
   presetFast: 'Fast GC',
   presetHighRes: 'High Res',
@@ -286,6 +404,7 @@ const en: Translations = {
   carrierGasSection: 'Carrier Gas & Optimum Velocity',
   carrierGas: 'Carrier Gas',
   optimumVelocityRange: 'Optimum Velocity Range',
+  optimumPointShort: 'Optimum ū_opt',
   viscosityAtTemp: 'Viscosity at Oven Temp',
   velocityLow: 'Below Optimum',
   velocityOptimal: 'In Optimum Range',
@@ -297,6 +416,7 @@ const en: Translations = {
   innerDiameter: 'Inner Diameter (ID)',
   effectiveDiameterHint: 'Effective ID dₑff',
   filmThickness: 'Film Thickness (df)',
+  stationaryPhase: 'Stationary Phase',
   ovenTemp: 'Oven Temperature',
 
   pneumaticsSection: 'Pressure / Flow / Velocity Coupling',
@@ -354,6 +474,17 @@ const en: Translations = {
   formulaHoldupTitle: 'Holdup (Dead) Time',
   formulaLinerTitle: 'Actual Inlet Liner Flow & Suggested Splitless Purge Time',
   formulaViscosityTitle: 'Carrier Gas Viscosity Models (NIST Power-Law / Sutherland / Wilke)',
+  formulaOptVelocityTitle: 'Compressible Golay–Giddings Optimum Velocity & Practical Range [u_min, u_max]',
+  formulaOptVelocityNote:
+    'Dynamically couples carrier gas, column length, cross-section (circular / 2D rectangular), stationary phase, film thickness, oven temperature, and outlet pressure (1 Atm / Vacuum GC-MS / Custom). ū_opt minimizes compressible plate height H_min; the practical band is asymmetric: low side H ≤ 1.04·H_min (limits longitudinal diffusion) and high/OPGV side H ≤ 1.10·H_min (faster analysis), rounded to integer cm/s for gauge status evaluation.',
+  formulaDiffusivityTitle: 'Gas-Phase Binary Diffusivity (Fuller–Schettler–Giddings & Blanc Rule)',
+  formulaDiffusivityNote:
+    'Carrier Fuller diffusion volumes V_B: He 2.67, H₂ 6.12, N₂ 18.5, Ar 16.2, Air 19.7, CH₄ 25.14. Using the pressure-invariant product D_m(P)·P = D_m,1atm·P_atm inside w(Δp) removes any singularity at vacuum outlet (Pₒ = 0).',
+  formulaPhaseModelsTitle: 'Stationary Phase Mass-Transfer Models & Reference Conditions (CP-Sil 5 CB / PoraPLOT U)',
+  formulaPhase5cbDetail:
+    '100% PDMS WCOT liquid film; n-decane reference probe (M_A = 142.28 g/mol, V_A = 208.56, k = 5.0); D_s(T) = 1.25×10⁻⁹·exp[−(14 kJ/mol / R)(1/T − 1/373.15)] m²/s; slider range 0–10 µm (initial defaults: circular 0.25 µm / MEMS 0 µm).',
+  formulaPhasePpuDetail:
+    'Polar DVB/EGDMA porous polymer PLOT layer; light polar reference probe (M_A = 46 g/mol, V_A = 52, k = 4.0); D_pore,eff(T) = 1.0×10⁻⁸·√(T/333.15)·exp[−(8 kJ/mol / R)(1/T − 1/333.15)] m²/s, t_ads(T) = 0.8 ms·exp[(16 kJ/mol / R)(1/T − 1/333.15)]; C¹ smoothstep factor φ(df) = s²(3 − 2s) on 0–1 µm (φ = 1 for df ≥ 1 µm); slider range 0–25 µm (initial defaults: circular 8.0 µm / MEMS 13.0 µm).',
   formulaDisclaimer:
     'This is an independent, clean-room open-source implementation derived from published textbook and NIST gas-property correlations. It contains no proprietary vendor code or databases, and values may differ by ~1% from specific commercial desktop tools.',
   formulaRefNote: 'Effective inner diameter dₑff = d − 2·df; Pᵢ and Pₒ are absolute pressures.',

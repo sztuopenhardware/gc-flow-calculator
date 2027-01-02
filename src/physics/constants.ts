@@ -2,6 +2,32 @@ export type PressureUnit = 'psi' | 'kPa' | 'bar';
 
 export type ReferenceConditionId = 'NTP' | 'STP';
 
+export type StationaryPhaseId = 'cp-sil-5-cb' | 'poraplot-u';
+
+export const STATIONARY_PHASE_ORDER: readonly StationaryPhaseId[] = [
+  'cp-sil-5-cb',
+  'poraplot-u',
+];
+
+export const STATIONARY_PHASE_LABELS: Record<StationaryPhaseId, string> = {
+  'cp-sil-5-cb': 'CP-Sil 5 CB',
+  'poraplot-u': 'PoraPLOT U',
+};
+
+export const FILM_RANGES_BY_PHASE: Record<
+  StationaryPhaseId,
+  {
+    readonly min: number;
+    readonly max: number;
+    readonly step: number;
+    readonly defaultCircularUm: number;
+    readonly defaultMemsUm: number;
+  }
+> = {
+  'cp-sil-5-cb': { min: 0, max: 10, step: 0.05, defaultCircularUm: 0.25, defaultMemsUm: 0 },
+  'poraplot-u': { min: 0, max: 25, step: 0.1, defaultCircularUm: 8.0, defaultMemsUm: 13.0 },
+};
+
 export interface ReferenceConditionSpec {
   readonly id: ReferenceConditionId;
   readonly label: string;

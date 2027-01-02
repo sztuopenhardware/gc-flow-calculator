@@ -10,8 +10,10 @@ import {
 import {
   DEFAULT_CIRCULAR_GEOMETRY,
   DEFAULT_MEMS_GEOMETRY,
+  FILM_RANGES_BY_PHASE,
   type PressureUnit,
   type ReferenceConditionId,
+  type StationaryPhaseId,
 } from './constants';
 import { GAS_ORDER, type GasId } from './gases';
 import { PRESSURE_UNITS } from './units';
@@ -65,6 +67,9 @@ export function encodeStateToSearchParams(inputs: CalculatorInputs, lang: Langua
     params.set('id', roundParam(inputs.idUm, 2));
   }
   params.set('df', roundParam(inputs.filmUm, 4));
+  if ((inputs.stationaryPhase ?? 'cp-sil-5-cb') === 'poraplot-u') {
+    params.set('sp', 'ppu');
+  }
   params.set('T', roundParam(inputs.ovenTempC, 2));
   params.set('u', inputs.pressureUnit);
   params.set('atm', roundParam(inputs.ambientPressurePa, 1));
@@ -111,10 +116,16 @@ export function decodeStateFromSearchParams(
   );
   const splitLock = parseEnum<SplitLockMode>(params.get('slock'), VALID_SPLIT_LOCK, DEFAULT_INPUTS.splitLock);
 
+  const rawSp = params.get('sp');
+  const stationaryPhase: StationaryPhaseId =
+    rawSp === 'ppu' || rawSp === 'poraplot-u' ? 'poraplot-u' : 'cp-sil-5-cb';
+
   const defaultGeoLen =
     geometry === 'rectangular' ? DEFAULT_MEMS_GEOMETRY.lengthM : DEFAULT_CIRCULAR_GEOMETRY.lengthM;
   const defaultGeoFilm =
-    geometry === 'rectangular' ? DEFAULT_MEMS_GEOMETRY.filmUm : DEFAULT_CIRCULAR_GEOMETRY.filmUm;
+    geometry === 'rectangular'
+      ? FILM_RANGES_BY_PHASE[stationaryPhase].defaultMemsUm
+      : FILM_RANGES_BY_PHASE[stationaryPhase].defaultCircularUm;
 
   const rawOutletFlow = parseFiniteNumber(params.get('F'), DEFAULT_INPUTS.outletFlowMlMin, 0, 1000);
   const rawSplitVentFlow = parseFiniteNumber(
@@ -139,6 +150,7 @@ export function decodeStateFromSearchParams(
     widthUm: parseFiniteNumber(params.get('w'), DEFAULT_MEMS_GEOMETRY.widthUm, 1, 10000),
     depthUm: parseFiniteNumber(params.get('h'), DEFAULT_MEMS_GEOMETRY.depthUm, 1, 10000),
     filmUm: parseFiniteNumber(params.get('df'), defaultGeoFilm, 0, 5000),
+    stationaryPhase,
     ovenTempC: parseFiniteNumber(params.get('T'), DEFAULT_INPUTS.ovenTempC, -270, 1000),
     pressureUnit,
     outletMode,

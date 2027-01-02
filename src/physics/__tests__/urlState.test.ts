@@ -26,11 +26,13 @@ describe('URL state serialization', () => {
     const params = encodeStateToSearchParams(custom, 'en');
     expect(params.has('ref')).toBe(false);
     expect(params.has('geo')).toBe(false);
+    expect(params.has('sp')).toBe(false);
 
     const decoded = decodeStateFromSearchParams(params.toString(), 'zh');
 
     expect(decoded.lang).toBe('en');
     expect(decoded.inputs.gasId).toBe('ArMe');
+    expect(decoded.inputs.stationaryPhase).toBe('cp-sil-5-cb');
     expect(decoded.inputs.lengthM).toBe(60);
     expect(decoded.inputs.idUm).toBe(320);
     expect(decoded.inputs.filmUm).toBe(0.5);
@@ -98,5 +100,31 @@ describe('URL state serialization', () => {
     expect(decoded.inputs.filmUm).toBe(0);
     expect(decoded.inputs.ovenTempC).toBe(60);
     expect(decoded.inputs.pressureUnit).toBe('kPa');
+  });
+
+  it('encodes and decodes PoraPLOT U stationary phase via sp=ppu and defaults legacy URLs to CP-Sil 5 CB', () => {
+    const legacy = decodeStateFromSearchParams('?geo=rect&L=4&w=73&h=500&df=1.8', 'zh');
+    expect(legacy.inputs.stationaryPhase).toBe('cp-sil-5-cb');
+
+    const ppu: CalculatorInputs = {
+      ...DEFAULT_INPUTS,
+      geometry: 'rectangular',
+      lengthM: 2.5,
+      widthUm: 120,
+      depthUm: 500,
+      filmUm: 13.0,
+      stationaryPhase: 'poraplot-u',
+      ovenTempC: 60,
+    };
+    const params = encodeStateToSearchParams(ppu, 'zh');
+    expect(params.get('sp')).toBe('ppu');
+
+    const decoded = decodeStateFromSearchParams(params.toString(), 'zh');
+    expect(decoded.inputs.stationaryPhase).toBe('poraplot-u');
+    expect(decoded.inputs.filmUm).toBe(13);
+
+    const ppuNoDf = decodeStateFromSearchParams('?geo=rect&sp=ppu', 'zh');
+    expect(ppuNoDf.inputs.stationaryPhase).toBe('poraplot-u');
+    expect(ppuNoDf.inputs.filmUm).toBe(13);
   });
 });

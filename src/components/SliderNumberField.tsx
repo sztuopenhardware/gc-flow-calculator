@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import { Lock, Unlock } from 'lucide-react';
 import { formatFixed } from '../physics/units';
 
@@ -23,6 +23,7 @@ interface SliderNumberFieldProps {
   lockTooltipInactive?: string;
   lockedBadgeLabel?: string;
   secondaryReadout?: string;
+  headerControl?: ReactNode;
   disabled?: boolean;
 }
 
@@ -46,6 +47,7 @@ export function SliderNumberField({
   lockTooltipInactive,
   lockedBadgeLabel,
   secondaryReadout,
+  headerControl,
   disabled = false,
 }: SliderNumberFieldProps) {
   const [focused, setFocused] = useState(false);
@@ -97,6 +99,7 @@ export function SliderNumberField({
         </div>
 
         <div className="field-controls-right">
+          {headerControl}
           {secondaryReadout && <span className="field-secondary">{secondaryReadout}</span>}
           {lockable && (
             <button

@@ -13,10 +13,14 @@ import {
 import {
   DEFAULT_CIRCULAR_GEOMETRY,
   DEFAULT_MEMS_GEOMETRY,
+  FILM_RANGES_BY_PHASE,
   RANGES,
+  STATIONARY_PHASE_LABELS,
+  STATIONARY_PHASE_ORDER,
   type ColumnPreset,
   type MemsPreset,
   type PressureUnit,
+  type StationaryPhaseId,
 } from './physics/constants';
 import { GASES, GAS_ORDER, type GasId } from './physics/gases';
 import {
@@ -35,6 +39,7 @@ import {
 } from './physics/urlState';
 import { TRANSLATIONS, detectDefaultLanguage } from './i18n/translations';
 import { HeaderBar } from './components/HeaderBar';
+import { ParameterSummaryCard } from './components/ParameterSummaryCard';
 import { ColumnPresetsBar } from './components/ColumnPresetsBar';
 import { SliderNumberField } from './components/SliderNumberField';
 import { DualFlowField } from './components/DualFlowField';
@@ -82,6 +87,30 @@ export function App() {
       initial.inputs.geometry === 'rectangular'
         ? initial.inputs.filmUm
         : DEFAULT_MEMS_GEOMETRY.filmUm,
+  });
+
+  const initialPhase: StationaryPhaseId = initial.inputs.stationaryPhase ?? 'cp-sil-5-cb';
+  const filmMemoryRef = useRef<Record<ColumnGeometry, Record<StationaryPhaseId, number>>>({
+    circular: {
+      'cp-sil-5-cb':
+        initial.inputs.geometry === 'circular' && initialPhase === 'cp-sil-5-cb'
+          ? initial.inputs.filmUm
+          : FILM_RANGES_BY_PHASE['cp-sil-5-cb'].defaultCircularUm,
+      'poraplot-u':
+        initial.inputs.geometry === 'circular' && initialPhase === 'poraplot-u'
+          ? initial.inputs.filmUm
+          : FILM_RANGES_BY_PHASE['poraplot-u'].defaultCircularUm,
+    },
+    rectangular: {
+      'cp-sil-5-cb':
+        initial.inputs.geometry === 'rectangular' && initialPhase === 'cp-sil-5-cb'
+          ? initial.inputs.filmUm
+          : FILM_RANGES_BY_PHASE['cp-sil-5-cb'].defaultMemsUm,
+      'poraplot-u':
+        initial.inputs.geometry === 'rectangular' && initialPhase === 'poraplot-u'
+          ? initial.inputs.filmUm
+          : FILM_RANGES_BY_PHASE['poraplot-u'].defaultMemsUm,
+    },
   });
 
   const t = TRANSLATIONS[lang];
@@ -223,6 +252,7 @@ export function App() {
   const handleSelectGeometry = useCallback((nextGeo: ColumnGeometry) => {
     setInputs((prev) => {
       if (prev.geometry === nextGeo) return prev;
+      const activePhase: StationaryPhaseId = prev.stationaryPhase ?? 'cp-sil-5-cb';
       if (prev.geometry === 'circular') {
         circularCacheRef.current = {
           lengthM: prev.lengthM,
@@ -238,6 +268,7 @@ export function App() {
         };
       }
 
+      const nextFilmUm = filmMemoryRef.current[nextGeo][activePhase];
       if (nextGeo === 'rectangular') {
         const c = memsCacheRef.current;
         return {
@@ -246,7 +277,8 @@ export function App() {
           lengthM: c.lengthM,
           widthUm: c.widthUm,
           depthUm: c.depthUm,
-          filmUm: c.filmUm,
+          filmUm: nextFilmUm,
+          stationaryPhase: activePhase,
         };
       }
       const c = circularCacheRef.current;
@@ -255,8 +287,41 @@ export function App() {
         geometry: 'circular',
         lengthM: c.lengthM,
         idUm: c.idUm,
-        filmUm: c.filmUm,
+        filmUm: nextFilmUm,
+        stationaryPhase: activePhase,
       };
+    });
+  }, []);
+
+  const handleSelectStationaryPhase = useCallback((nextPhase: StationaryPhaseId) => {
+    setInputs((prev) => {
+      const prevPhase: StationaryPhaseId = prev.stationaryPhase ?? 'cp-sil-5-cb';
+      if (prevPhase === nextPhase) return prev;
+      const nextFilmUm = filmMemoryRef.current[prev.geometry][nextPhase];
+      if (prev.geometry === 'circular') {
+        circularCacheRef.current = {
+          ...circularCacheRef.current,
+          filmUm: nextFilmUm,
+        };
+      } else {
+        memsCacheRef.current = {
+          ...memsCacheRef.current,
+          filmUm: nextFilmUm,
+        };
+      }
+      return {
+        ...prev,
+        stationaryPhase: nextPhase,
+        filmUm: nextFilmUm,
+      };
+    });
+  }, []);
+
+  const handleChangeFilmUm = useCallback((filmUm: number) => {
+    setInputs((prev) => {
+      const activePhase: StationaryPhaseId = prev.stationaryPhase ?? 'cp-sil-5-cb';
+      filmMemoryRef.current[prev.geometry][activePhase] = filmUm;
+      return { ...prev, filmUm };
     });
   }, []);
 
@@ -266,13 +331,20 @@ export function App() {
       idUm: preset.idUm,
       filmUm: preset.filmUm,
     };
-    setInputs((prev) => ({
-      ...prev,
-      geometry: 'circular',
-      lengthM: preset.lengthM,
-      idUm: preset.idUm,
-      filmUm: preset.filmUm,
-    }));
+    setInputs((prev) => {
+      const prevPhase: StationaryPhaseId = prev.stationaryPhase ?? 'cp-sil-5-cb';
+      const nextPhase: StationaryPhaseId =
+        preset.filmUm > 0 && preset.filmUm <= 2 ? 'cp-sil-5-cb' : prevPhase;
+      filmMemoryRef.current.circular[nextPhase] = preset.filmUm;
+      return {
+        ...prev,
+        geometry: 'circular',
+        lengthM: preset.lengthM,
+        idUm: preset.idUm,
+        filmUm: preset.filmUm,
+        stationaryPhase: nextPhase,
+      };
+    });
   }, []);
 
   const handleSelectMemsPreset = useCallback((preset: MemsPreset) => {
@@ -282,14 +354,21 @@ export function App() {
       depthUm: preset.depthUm,
       filmUm: preset.filmUm,
     };
-    setInputs((prev) => ({
-      ...prev,
-      geometry: 'rectangular',
-      lengthM: preset.lengthM,
-      widthUm: preset.widthUm,
-      depthUm: preset.depthUm,
-      filmUm: preset.filmUm,
-    }));
+    setInputs((prev) => {
+      const activePhase: StationaryPhaseId = prev.stationaryPhase ?? 'cp-sil-5-cb';
+      if (preset.filmUm > 0) {
+        filmMemoryRef.current.rectangular[activePhase] = preset.filmUm;
+      }
+      return {
+        ...prev,
+        geometry: 'rectangular',
+        lengthM: preset.lengthM,
+        widthUm: preset.widthUm,
+        depthUm: preset.depthUm,
+        filmUm: preset.filmUm,
+        stationaryPhase: activePhase,
+      };
+    });
   }, []);
 
   const handleOutletModeChange = useCallback((mode: OutletPressureMode) => {
@@ -347,6 +426,16 @@ export function App() {
   const handleReset = useCallback(() => {
     circularCacheRef.current = { ...DEFAULT_CIRCULAR_GEOMETRY };
     memsCacheRef.current = { ...DEFAULT_MEMS_GEOMETRY };
+    filmMemoryRef.current = {
+      circular: {
+        'cp-sil-5-cb': FILM_RANGES_BY_PHASE['cp-sil-5-cb'].defaultCircularUm,
+        'poraplot-u': FILM_RANGES_BY_PHASE['poraplot-u'].defaultCircularUm,
+      },
+      rectangular: {
+        'cp-sil-5-cb': FILM_RANGES_BY_PHASE['cp-sil-5-cb'].defaultMemsUm,
+        'poraplot-u': FILM_RANGES_BY_PHASE['poraplot-u'].defaultMemsUm,
+      },
+    };
     setInputs(DEFAULT_INPUTS);
   }, []);
 
@@ -362,6 +451,8 @@ export function App() {
 
   const lengthRange = inputs.geometry === 'rectangular' ? RANGES.memsLengthM : RANGES.lengthM;
   const lengthDecimals = inputs.geometry === 'rectangular' ? 2 : 1;
+  const activePhase: StationaryPhaseId = inputs.stationaryPhase ?? 'cp-sil-5-cb';
+  const filmRange = FILM_RANGES_BY_PHASE[activePhase];
 
   return (
     <>
@@ -430,6 +521,7 @@ export function App() {
                 {GAS_ORDER.map((gasId: GasId) => {
                   const gas = GASES[gasId];
                   const active = inputs.gasId === gasId;
+                  const range = outputs.optimalVelocityByGasCmS[gasId];
                   return (
                     <button
                       key={gasId}
@@ -441,7 +533,7 @@ export function App() {
                     >
                       <span className="gas-symbol">{gas.symbol}</span>
                       <span className="gas-range mono">
-                        {gas.optimalVelocityCmS[0]}–{gas.optimalVelocityCmS[1]}
+                        {range[0]}–{range[1]}
                       </span>
                     </button>
                   );
@@ -451,6 +543,7 @@ export function App() {
               <VelocityGauge
                 t={t}
                 velocityCmS={outputs.averageVelocityCmS}
+                optimalPointCmS={outputs.optimalVelocityPointCmS}
                 optimalRange={outputs.optimalVelocityCmS}
                 status={outputs.velocityStatus}
                 viscosityUPaS={outputs.viscosityUPaS}
@@ -524,11 +617,34 @@ export function App() {
                   label={t.filmThickness}
                   unit="µm"
                   value={inputs.filmUm}
-                  min={RANGES.filmUm.min}
-                  max={Math.max(RANGES.filmUm.max, Math.ceil(inputs.filmUm))}
-                  step={RANGES.filmUm.step}
+                  min={filmRange.min}
+                  max={Math.max(filmRange.max, Math.ceil(inputs.filmUm))}
+                  step={filmRange.step}
                   decimals={2}
-                  onChange={(filmUm) => setInputs((prev) => ({ ...prev, filmUm }))}
+                  onChange={handleChangeFilmUm}
+                  headerControl={
+                    <fieldset className="phase-radio-group">
+                      <legend className="visually-hidden">{t.stationaryPhase}</legend>
+                      {STATIONARY_PHASE_ORDER.map((phaseId) => {
+                        const checked = activePhase === phaseId;
+                        return (
+                          <label
+                            key={phaseId}
+                            className={`phase-radio-option ${checked ? 'active' : ''}`}
+                          >
+                            <input
+                              type="radio"
+                              name="stationary-phase"
+                              value={phaseId}
+                              checked={checked}
+                              onChange={() => handleSelectStationaryPhase(phaseId)}
+                            />
+                            <span>{STATIONARY_PHASE_LABELS[phaseId]}</span>
+                          </label>
+                        );
+                      })}
+                    </fieldset>
+                  }
                 />
 
                 <SliderNumberField
@@ -688,8 +804,10 @@ export function App() {
             </section>
           </div>
 
-          {/* RIGHT COLUMN: Holdup Time, Split, Liner Flow, Purge Time, Advanced, Formulas */}
+          {/* RIGHT COLUMN: Parameter Summary, Holdup Time, Split, Liner Flow, Purge Time, Advanced, Formulas */}
           <div className="grid-col">
+            <ParameterSummaryCard t={t} inputs={inputs} outputs={outputs} />
+
             <section className="card hero-card">
               <div className="hero-top">
                 <span className="hero-label">
