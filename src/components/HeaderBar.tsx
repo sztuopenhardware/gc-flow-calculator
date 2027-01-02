@@ -61,10 +61,6 @@ export function HeaderBar({
             <span>{copied ? t.copied : t.copyLink}</span>
           </button>
 
-          <span className="visually-hidden" role="status" aria-live="polite">
-            {copied ? t.copied : ''}
-          </span>
-
           <button
             type="button"
             className="pill-action-btn"

@@ -533,8 +533,12 @@ html.is-reordering-summary * {
   cursor: grab;
   -webkit-user-select: none;
   user-select: none;
-  touch-action: none;
+  touch-action: manipulation;
   transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.summary-tile-grip {
+  display: none;
 }
 
 .summary-tile:hover {
@@ -587,7 +591,7 @@ html.is-reordering-summary * {
 }
 
 .summary-tile-label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
   line-height: 1.2;
@@ -613,7 +617,7 @@ html.is-reordering-summary * {
 }
 
 .summary-tile-unit {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -843,10 +847,14 @@ html.is-reordering-summary * {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
-  margin-bottom: 14px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
 }
 
 .gas-btn {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -881,7 +889,7 @@ html.is-reordering-summary * {
 }
 
 .gas-range {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   opacity: 0.82;
 }
 
@@ -1040,6 +1048,8 @@ html.is-reordering-summary * {
 
 .segmented-inline {
   display: inline-flex;
+  margin: 0;
+  min-inline-size: 0;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -1048,6 +1058,10 @@ html.is-reordering-summary * {
 }
 
 .seg-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -1067,6 +1081,30 @@ html.is-reordering-summary * {
 .seg-btn.active {
   background: var(--accent);
   color: var(--accent-contrast);
+}
+
+.gas-btn input,
+.seg-btn input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.gas-btn:has(input:focus-visible),
+.seg-btn:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .gas-btn.active,
+  .seg-btn.active {
+    outline: 2px solid Highlight;
+    outline-offset: -1px;
+  }
 }
 
 .custom-outlet-wrap {
@@ -1180,7 +1218,7 @@ html.is-reordering-summary * {
   min-block-size: 26px;
   padding: 2px 9px;
   border-radius: 6px;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
@@ -1876,5 +1914,22 @@ details[open] > .collapsible-trigger .disclosure-chevron {
   .seg-btn,
   .phase-radio-option {
     min-height: 38px;
+  }
+
+  .summary-tile-grip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    min-inline-size: 24px;
+    min-block-size: 24px;
+    margin-inline-start: -4px;
+    color: var(--text-soft);
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .summary-tile-value {
+    margin-inline-start: auto;
   }
 }

@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -8,7 +9,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { Check, ClipboardList, Copy, Download, RotateCcw } from 'lucide-react';
+import { Check, ClipboardList, Copy, Download, GripVertical, RotateCcw } from 'lucide-react';
 import type {
   CalculatorInputs,
   CalculatorOutputs,
@@ -29,6 +30,7 @@ interface ParameterSummaryCardProps {
   t: Translations;
   inputs: CalculatorInputs;
   outputs: CalculatorOutputs;
+  onAnnounce: (message: string) => void;
 }
 
 type CopyState = 'idle' | 'copied' | 'unsupported';
@@ -127,7 +129,9 @@ export function ParameterSummaryCard({
   t,
   inputs,
   outputs,
+  onAnnounce,
 }: ParameterSummaryCardProps) {
+  const hintId = useId();
   const [orders, setOrders] = useState<Partial<Record<ColumnGeometry, string[]>>>(() => ({
     rectangular: loadSavedOrder('rectangular'),
     circular: loadSavedOrder('circular'),
@@ -137,10 +141,8 @@ export function ParameterSummaryCard({
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const [dropTargetKey, setDropTargetKey] = useState<string | null>(null);
   const [grabbedKey, setGrabbedKey] = useState<string | null>(null);
-  const [statusMsg, setStatusMsg] = useState('');
 
   const timerRef = useRef<number | null>(null);
-  const announceTimerRef = useRef<number | null>(null);
   const tileRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const prevRectsRef = useRef<Map<string, DOMRect> | null>(null);
   const dragRef = useRef<ActiveDrag | null>(null);
@@ -163,16 +165,7 @@ export function ParameterSummaryCard({
   );
   const customized = !isDefaultOrder(currentKeys, defaultOrder);
 
-  const announce = useCallback((message: string) => {
-    if (announceTimerRef.current !== null) {
-      window.clearTimeout(announceTimerRef.current);
-    }
-    setStatusMsg('');
-    announceTimerRef.current = window.setTimeout(() => {
-      setStatusMsg(message);
-      announceTimerRef.current = null;
-    }, 30);
-  }, []);
+  const announce = onAnnounce;
 
   const captureRects = useCallback(() => {
     const rects = new Map<string, DOMRect>();
@@ -287,7 +280,6 @@ export function ParameterSummaryCard({
   useEffect(() => {
     return () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-      if (announceTimerRef.current !== null) window.clearTimeout(announceTimerRef.current);
       cleanupDragVisuals(dragRef.current?.key ?? null);
     };
   }, [cleanupDragVisuals]);
@@ -308,11 +300,12 @@ export function ParameterSummaryCard({
     try {
       const result = await copySummaryImage(model);
       setCopyState(result);
+      onAnnounce(result === 'copied' ? t.summaryCopiedImage : t.summaryCopyFallback);
       scheduleReset(result === 'copied' ? 2000 : 2800);
     } finally {
       setBusy(false);
     }
-  }, [busy, model, scheduleReset]);
+  }, [busy, model, onAnnounce, scheduleReset, t.summaryCopiedImage, t.summaryCopyFallback]);
 
   const handleSavePng = useCallback(async () => {
     if (!model.valid || busy) return;
@@ -334,6 +327,7 @@ export function ParameterSummaryCard({
   const handleTilePointerDown = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>, key: string, label: string, index: number) => {
       if (e.button !== 0 || dragRef.current) return;
+      if (e.pointerType === 'touch' && !(e.target as Element).closest('.summary-tile-grip')) return;
 
       const keysSnapshot = model.items.map((item) => item.key);
       const rects: DOMRect[] = [];
@@ -628,14 +622,14 @@ export function ParameterSummaryCard({
             <Download size={13} aria-hidden="true" />
             <span>{t.summarySavePng}</span>
           </button>
-
-          <span className="visually-hidden" role="status" aria-live="polite">
-            {statusMsg || (copyState === 'idle' ? '' : copyLabel)}
-          </span>
         </div>
       </div>
 
-      <dl className="summary-grid" data-geometry={model.geometry}>
+      <span id={hintId} className="visually-hidden">
+        {t.summaryDragHint}
+      </span>
+
+      <div className="summary-grid" data-geometry={model.geometry}>
         {model.items.map((item, index) => {
           const fullText = `${item.label}: ${item.value}${item.unit ? ` ${item.unit}` : ''} (${t.summaryDragHint})`;
           const classes = [
@@ -655,10 +649,12 @@ export function ParameterSummaryCard({
                 if (el) tileRefs.current.set(item.key, el);
                 else tileRefs.current.delete(item.key);
               }}
+              role="button"
               className={classes}
               data-testid={`summary-item-${item.key}`}
               tabIndex={0}
               aria-roledescription={t.summaryTileRoleDesc}
+              aria-describedby={hintId}
               aria-pressed={grabbedKey === item.key ? true : undefined}
               title={fullText}
               onPointerDown={(e) => handleTilePointerDown(e, item.key, item.label, index)}
@@ -669,15 +665,18 @@ export function ParameterSummaryCard({
               onKeyDown={(e) => handleTileKeyDown(e, item.key, item.label, index)}
               onBlur={() => handleTileBlur(item.key)}
             >
-              <dt className="summary-tile-label">{item.label}</dt>
-              <dd className="summary-tile-value mono">
+              <span className="summary-tile-grip" aria-hidden="true">
+                <GripVertical size={14} />
+              </span>
+              <span className="summary-tile-label">{item.label}</span>
+              <span className="summary-tile-value mono">
                 <span>{item.value}</span>
                 {item.unit && <span className="summary-tile-unit">{item.unit}</span>}
-              </dd>
+              </span>
             </div>
           );
         })}
-      </dl>
+      </div>
     </section>
   );
 }

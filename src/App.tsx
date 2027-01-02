@@ -63,6 +63,19 @@ export function App() {
   const [lang, setLang] = useState<Language>(initial.lang);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
+  const [liveMessage, setLiveMessage] = useState('');
+  const liveTimerRef = useRef<number | null>(null);
+
+  const announce = useCallback((message: string) => {
+    if (liveTimerRef.current !== null) {
+      window.clearTimeout(liveTimerRef.current);
+    }
+    setLiveMessage('');
+    liveTimerRef.current = window.setTimeout(() => {
+      setLiveMessage(message);
+      liveTimerRef.current = null;
+    }, 30);
+  }, []);
 
   // Cache geometry-specific dimensions so toggling Circular <-> MEMS never loses entries
   const circularCacheRef = useRef({
@@ -136,6 +149,9 @@ export function App() {
     return () => {
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
+      }
+      if (liveTimerRef.current !== null) {
+        window.clearTimeout(liveTimerRef.current);
       }
     };
   }, []);
@@ -417,11 +433,12 @@ export function App() {
       document.body.removeChild(textarea);
     }
     setCopied(true);
+    announce(t.copied);
     if (copyTimerRef.current !== null) {
       window.clearTimeout(copyTimerRef.current);
     }
     copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
-  }, [inputs, lang]);
+  }, [announce, inputs, lang, t.copied]);
 
   const handleReset = useCallback(() => {
     circularCacheRef.current = { ...DEFAULT_CIRCULAR_GEOMETRY };
@@ -461,6 +478,9 @@ export function App() {
         <a href="#main-content" className="skip-link visually-hidden">
           {t.skipToMain}
         </a>
+        <p className="visually-hidden" role="status">
+          {liveMessage}
+        </p>
         <HeaderBar
           t={t}
           geometry={inputs.geometry}
@@ -517,28 +537,32 @@ export function App() {
                 <span className="ref-pill mono">{t.dualRefPill}</span>
               </div>
 
-              <div className="gas-grid" role="radiogroup" aria-label={t.carrierGas}>
+              <fieldset className="gas-grid">
+                <legend className="visually-hidden">{t.carrierGas}</legend>
                 {GAS_ORDER.map((gasId: GasId) => {
                   const gas = GASES[gasId];
                   const active = inputs.gasId === gasId;
                   const range = outputs.optimalVelocityByGasCmS[gasId];
                   return (
-                    <button
+                    <label
                       key={gasId}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
                       className={`gas-btn ${active ? 'active' : ''}`}
-                      onClick={() => setInputs((prev) => ({ ...prev, gasId }))}
                     >
+                      <input
+                        type="radio"
+                        name="carrier-gas"
+                        value={gasId}
+                        checked={active}
+                        onChange={() => setInputs((prev) => ({ ...prev, gasId }))}
+                      />
                       <span className="gas-symbol">{gas.symbol}</span>
                       <span className="gas-range mono">
                         {range[0]}–{range[1]}
                       </span>
-                    </button>
+                    </label>
                   );
                 })}
-              </div>
+              </fieldset>
 
               <VelocityGauge
                 t={t}
@@ -666,43 +690,55 @@ export function App() {
 
               <div className="pneumatics-toolbar">
                 <div className="toolbar-group">
-                  <span className="toolbar-label">{t.pressureUnits}</span>
-                  <div className="segmented-inline" role="radiogroup" aria-label={t.pressureUnits}>
+                  <span className="toolbar-label" aria-hidden="true">
+                    {t.pressureUnits}
+                  </span>
+                  <fieldset className="segmented-inline">
+                    <legend className="visually-hidden">{t.pressureUnits}</legend>
                     {PRESSURE_UNITS.map((u) => (
-                      <button
+                      <label
                         key={u}
-                        type="button"
-                        role="radio"
-                        aria-checked={inputs.pressureUnit === u}
                         className={`seg-btn ${inputs.pressureUnit === u ? 'active' : ''}`}
-                        onClick={() => handleUnitChange(u)}
                       >
-                        {u}
-                      </button>
+                        <input
+                          type="radio"
+                          name="pressure-unit"
+                          value={u}
+                          checked={inputs.pressureUnit === u}
+                          onChange={() => handleUnitChange(u)}
+                        />
+                        <span>{u}</span>
+                      </label>
                     ))}
-                  </div>
+                  </fieldset>
                 </div>
 
                 <div className="toolbar-group">
-                  <span className="toolbar-label">{t.outletPressure}</span>
-                  <div className="segmented-inline" role="radiogroup" aria-label={t.outletPressure}>
+                  <span className="toolbar-label" aria-hidden="true">
+                    {t.outletPressure}
+                  </span>
+                  <fieldset className="segmented-inline">
+                    <legend className="visually-hidden">{t.outletPressure}</legend>
                     {([
                       ['atm', t.outletAtm],
                       ['vacuum', t.outletVacuum],
                       ['custom', t.outletCustom],
                     ] as const).map(([mode, label]) => (
-                      <button
+                      <label
                         key={mode}
-                        type="button"
-                        role="radio"
-                        aria-checked={inputs.outletMode === mode}
                         className={`seg-btn ${inputs.outletMode === mode ? 'active' : ''}`}
-                        onClick={() => handleOutletModeChange(mode)}
                       >
-                        {label}
-                      </button>
+                        <input
+                          type="radio"
+                          name="outlet-mode"
+                          value={mode}
+                          checked={inputs.outletMode === mode}
+                          onChange={() => handleOutletModeChange(mode)}
+                        />
+                        <span>{label}</span>
+                      </label>
                     ))}
-                  </div>
+                  </fieldset>
                 </div>
               </div>
 
@@ -806,7 +842,12 @@ export function App() {
 
           {/* RIGHT COLUMN: Parameter Summary, Holdup Time, Split, Liner Flow, Purge Time, Advanced, Formulas */}
           <div className="grid-col">
-            <ParameterSummaryCard t={t} inputs={inputs} outputs={outputs} />
+            <ParameterSummaryCard
+              t={t}
+              inputs={inputs}
+              outputs={outputs}
+              onAnnounce={announce}
+            />
 
             <section className="card hero-card">
               <div className="hero-top">
