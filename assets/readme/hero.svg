@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="400" viewBox="0 0 1200 400"
+     role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">GC Flow Calculator</title>
+  <desc id="hero-desc">毛细管与 MEMS 芯片柱的气相色谱压力、流量、线速度与动态最佳线速度计算器；右侧为 He、30 m × 0.25 mm × 0.25 µm 柱在 100 °C 常压下的真实 H–ū 曲线与 27–44 cm/s 推荐范围。</desc>
+  <defs>
+    <clipPath id="hero-clip">
+      <rect width="1200" height="400" rx="24"/>
+    </clipPath>
+    <clipPath id="plot-clip">
+      <rect x="758" y="92" width="356" height="178"/>
+    </clipPath>
+    <linearGradient id="hero-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0021A5"/>
+      <stop offset="100%" stop-color="#002657"/>
+    </linearGradient>
+  </defs>
+
+  <g clip-path="url(#hero-clip)">
+    <rect width="1200" height="400" fill="url(#hero-bg)"/>
+    <rect x="0" y="0" width="10" height="400" fill="#FA4616"/>
+  </g>
+
+  <!-- Left Title Block -->
+  <g transform="translate(62 0)">
+    <text x="0" y="76" font-family="ui-monospace, Cascadia Mono, Consolas, Menlo, monospace" font-size="18" font-weight="600" letter-spacing="1.2" fill="#A6B9F0">CAPILLARY &amp; MEMS GAS CHROMATOGRAPHY</text>
+    <text x="0" y="150" font-family="Segoe UI, PingFang SC, Microsoft YaHei, -apple-system, BlinkMacSystemFont, sans-serif" font-size="58" font-weight="800" fill="#FFFFFF">GC Flow Calculator</text>
+    <text x="0" y="202" font-family="Segoe UI, PingFang SC, Microsoft YaHei, -apple-system, BlinkMacSystemFont, sans-serif" font-size="28" font-weight="700" fill="#FFFFFF">毛细管 / MEMS 芯片柱气路计算器</text>
+    <text x="0" y="246" font-family="Segoe UI, PingFang SC, Microsoft YaHei, -apple-system, BlinkMacSystemFont, sans-serif" font-size="22" font-weight="500" fill="#DCE5FE">压力 · 流量 · 线速度 · 死时间 · 动态最佳线速度</text>
+
+    <!-- Chips -->
+    <g transform="translate(0 292)" font-family="ui-monospace, Cascadia Mono, Consolas, Menlo, monospace" font-size="18" font-weight="600" fill="#FFFFFF">
+      <rect x="0" y="0" width="214" height="42" rx="21" fill="#001B44" fill-opacity="0.45" stroke="#A6B9F0" stroke-width="1.5"/>
+      <text x="107" y="27" text-anchor="middle">100% 浏览器本地计算</text>
+
+      <rect x="228" y="0" width="186" height="42" rx="21" fill="#001B44" fill-opacity="0.45" stroke="#A6B9F0" stroke-width="1.5"/>
+      <text x="321" y="27" text-anchor="middle">NTP / STP 双标况</text>
+
+      <rect x="428" y="0" width="114" height="42" rx="21" fill="#001B44" fill-opacity="0.45" stroke="#A6B9F0" stroke-width="1.5"/>
+      <text x="485" y="27" text-anchor="middle">6 种载气</text>
+    </g>
+  </g>
+
+  <!-- Right Proof Panel: Real H-u Curve -->
+  <g id="hero-proof">
+    <rect x="692" y="42" width="458" height="316" rx="18" fill="#FFFFFF"/>
+
+    <!-- Panel Title -->
+    <text x="720" y="76" font-family="Segoe UI, PingFang SC, Microsoft YaHei, -apple-system, BlinkMacSystemFont, sans-serif" font-size="18" font-weight="700" fill="#1A2333">推荐 27–44 cm/s</text>
+    <text x="1124" y="76" text-anchor="end" font-family="ui-monospace, Cascadia Mono, Consolas, Menlo, monospace" font-size="18" font-weight="700" fill="#1B6D3C">ū_opt 32.8</text>
+
+    <!-- Green Optimum Band -->
+    <rect x="844.46" y="92" width="86.46" height="178" fill="#22884C" fill-opacity="0.14"/>
+
+    <!-- Threshold dashed lines at 1.04 H_min & 1.10 H_min -->
+    <line x1="758" y1="231.66" x2="1114" y2="231.66" stroke="#525866" stroke-width="1.3" stroke-dasharray="5 5" opacity="0.6"/>
+    <line x1="758" y1="215.23" x2="1114" y2="215.23" stroke="#525866" stroke-width="1.3" stroke-dasharray="5 5" opacity="0.6"/>
+
+    <!-- Axes -->
+    <line x1="758" y1="92" x2="758" y2="270" stroke="#C7C9C8" stroke-width="2"/>
+    <line x1="758" y1="270" x2="1114" y2="270" stroke="#C7C9C8" stroke-width="2"/>
+
+    <!-- Threshold labels (right side, above lines) -->
+    <text x="1108" y="207.23" text-anchor="end" font-family="ui-monospace, Cascadia Mono, Consolas, Menlo, monospace" font-size="16" font-weight="600" fill="#525866">1.10·H_min</text>
+    <text x="1108" y="251.66" text-anchor="end" font-family="ui-monospace, Cascadia Mono, Consolas, Menlo, monospace" font-size="16" font-weight="600" fill="#525866">1.04·H_min</text>
+
+    <!-- Real H-u Curve -->
+    <g clip-path="url(#plot-clip)">
+      <path d="M759.44,-125.16 L761.00,-105.59 L762.61,-86.70 L764.27,-68.46 L765.97,-50.86 L767.73,-33.89 L769.53,-17.53 L771.39,-1.77 L773.31,13.41 L775.27,28.02 L777.30,42.07 L779.38,55.57 L781.52,68.54 L783.73,80.99 L786.00,92.92 L788.33,104.35 L790.73,115.28 L793.19,125.72 L795.73,135.69 L798.34,145.18 L801.02,154.21 L803.78,162.78 L806.62,170.90 L809.53,178.57 L812.53,185.79 L815.61,192.58 L818.78,198.94 L822.03,204.86 L825.38,210.35 L828.82,215.41 L832.35,220.05 L835.98,224.25 L839.72,228.03 L843.55,231.39 L847.49,234.31 L851.54,236.80 L855.69,238.85 L859.97,240.46 L864.35,241.63 L868.86,242.35 L873.49,242.62 L878.25,242.41 L883.13,241.74 L888.14,240.59 L893.30,238.94 L898.59,236.79 L904.02,234.13 L909.60,230.93 L915.33,227.20 L921.21,222.90 L927.25,218.02 L933.46,212.55 L939.83,206.47 L946.37,199.74 L953.09,192.36 L959.98,184.28 L967.07,175.50 L974.34,165.97 L981.81,155.67 L989.48,144.56 L997.36,132.61 L1005.45,119.78 L1013.75,106.03 L1022.29,91.32 L1031.05,75.61 L1040.05,58.84 L1049.29,40.96 L1058.79,21.93 L1068.54,1.67 L1078.56,-19.87 L1088.85,-42.75 L1099.42,-67.05 L1110.29,-92.84" fill="none" stroke="#0021A5" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <!-- u_opt tick & marker -->
+    <line x1="873.95" y1="242.62" x2="873.95" y2="270" stroke="#22884C" stroke-width="2.4" stroke-dasharray="4 3"/>
+    <circle cx="873.95" cy="242.62" r="6.5" fill="#22884C" stroke="#FFFFFF" stroke-width="2.5"/>
+
+    <!-- Axis labels -->
+    <text x="746" y="108" text-anchor="end" font-family="ui-monospace, Cascadia Mono, Consolas, Menlo, monospace" font-size="16" font-weight="600" fill="#525866">H</text>
+    <text x="746" y="128" text-anchor="end" font-family="ui-monospace, Cascadia Mono, Consolas, Menlo, monospace" font-size="14" fill="#6C727F">mm</text>
+    <text x="1114" y="298" text-anchor="end" font-family="ui-monospace, Cascadia Mono, Consolas, Menlo, monospace" font-size="18" font-weight="600" fill="#525866">ū (cm/s)</text>
+    <text x="758" y="298" text-anchor="start" font-family="ui-monospace, Cascadia Mono, Consolas, Menlo, monospace" font-size="16" fill="#6C727F">10</text>
+    <text x="873.95" y="298" text-anchor="middle" font-family="ui-monospace, Cascadia Mono, Consolas, Menlo, monospace" font-size="16" font-weight="700" fill="#1B6D3C">32.8</text>
+
+    <!-- Panel caption -->
+    <line x1="720" y1="312" x2="1124" y2="312" stroke="#E6EAF2" stroke-width="1.5"/>
+    <text x="922" y="340" text-anchor="middle" font-family="ui-monospace, Cascadia Mono, Consolas, Menlo, monospace" font-size="18" font-weight="600" fill="#525866">He · 30 m × 0.25 mm × 0.25 µm · 100 °C</text>
+  </g>
+</svg>

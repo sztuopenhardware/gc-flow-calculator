@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 2400px;
+    height: 1420px;
+    background: transparent;
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  .board {
+    position: relative;
+    width: 2400px;
+    height: 1420px;
+    border-radius: 48px;
+    background: #F4F6F6;
+    border: 3px solid #DCE3EE;
+    padding: 58px;
+    overflow: hidden;
+  }
+  .shot-main {
+    position: absolute;
+    left: 60px;
+    top: 72px;
+    width: 1440px;
+    border-radius: 26px;
+    overflow: hidden;
+    border: 3px solid #D8DEE8;
+    box-shadow: 0 28px 68px rgba(0, 38, 87, 0.16);
+    background: #fff;
+  }
+  .shot-main img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .shot-mems {
+    position: absolute;
+    right: 58px;
+    top: 112px;
+    width: 960px;
+    border-radius: 24px;
+    overflow: hidden;
+    border: 3px solid #D8DEE8;
+    box-shadow: 0 26px 60px rgba(0, 38, 87, 0.22);
+    background: #fff;
+  }
+  .shot-mems img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .shot-summary {
+    position: absolute;
+    right: 72px;
+    bottom: 124px;
+    width: 900px;
+    border-radius: 24px;
+    overflow: hidden;
+    border: 3px solid #B8C9F5;
+    box-shadow: 0 26px 56px rgba(0, 33, 165, 0.20);
+    background: #fff;
+  }
+  .shot-summary img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .pill {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 30px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.97);
+    border: 2.5px solid #A6B9F0;
+    box-shadow: 0 12px 28px rgba(0, 38, 87, 0.14);
+    font-size: 32px;
+    font-weight: 700;
+    color: #002657;
+    white-space: nowrap;
+  }
+  .dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #0021A5;
+    flex-shrink: 0;
+  }
+  .dot-orange { background: #FA4616; }
+  .dot-green { background: #22884C; }
+  .pill-main { left: 86px; bottom: 52px; }
+  .pill-mems { right: 80px; top: 38px; border-color: #FAB5A0; }
+  .pill-sum { right: 90px; bottom: 38px; border-color: #8EC9A6; }
+</style>
+</head>
+<body>
+  <div class="board">
+    <div class="shot-main">
+      <img src="./shot-capillary.png" alt="圆形毛细管模式截图" />
+    </div>
+    <div class="shot-mems">
+      <img src="./shot-mems-ppu.png" alt="MEMS 芯片 PoraPLOT U 模式截图" />
+    </div>
+    <div class="shot-summary">
+      <img src="./summary-export.png" alt="导出的 3x 白底 PPT 参数汇总 PNG" />
+    </div>
+    <div class="pill pill-main"><span class="dot"></span>圆形毛细管 · 三向联动 + 动态最佳线速度</div>
+    <div class="pill pill-mems"><span class="dot dot-orange"></span>MEMS 芯片 · PoraPLOT U</div>
+    <div class="pill pill-sum"><span class="dot dot-green"></span>一键导出 PPT 参数汇总 PNG</div>
+  </div>
+</body>
+</html>

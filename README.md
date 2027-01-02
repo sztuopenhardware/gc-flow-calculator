@@ -1,29 +1,68 @@
-# GC Flow Calculator
+<p align="center">
+  <img src="./assets/readme/hero.svg" width="100%" alt="GC Flow Calculator：毛细管与 MEMS 芯片柱的气相色谱压力、流量、线速度与动态最佳线速度计算器；右侧为 He、30 m × 0.25 mm 柱在 100 °C 下的 H–ū 曲线及 27–44 cm/s 推荐范围">
+</p>
 
-Live Demo / 在线使用：[https://sztuopenhardware.github.io/gc-flow-calculator/](https://sztuopenhardware.github.io/gc-flow-calculator/)
-Repository / 代码仓库：[https://github.com/sztuopenhardware/gc-flow-calculator](https://github.com/sztuopenhardware/gc-flow-calculator)
+<p align="center">
+  <a href="https://sztuopenhardware.github.io/gc-flow-calculator/"><b>在线使用 · Live Demo</b></a>
+  &nbsp;·&nbsp; 简体中文 / English &nbsp;·&nbsp; 100% 浏览器本地计算 &nbsp;·&nbsp; <a href="./LICENSE">MIT</a>
+</p>
 
-An open-source, clean-room web calculator for capillary gas chromatography (GC) pressure, flow, linear velocity, holdup time, split ratio, inlet liner flow, and suggested splitless purge time. Built with React, TypeScript, and Vite, ready for GitHub Pages deployment.
+输入色谱柱（圆形毛细管或矩形 MEMS 通道）、载气、柱温和出口条件，即可同时得到进样口压力、出口流量（NTP / STP）、平均线速度、死时间，以及随柱参数实时变化的最佳线速度范围。
 
-开源、净室实现的毛细管气相色谱（GC）压力流量计算器，支持压力 / 流量 / 平均线速度三向联动、死时间、分流计算、衬管流量与建议不分流吹扫时间计算，内置中/英双语界面与 GitHub Pages 自动部署配置。
+Enter a column (round capillary or rectangular MEMS channel), carrier gas, oven temperature and outlet condition to get inlet pressure, NTP/STP flow, average linear velocity, holdup time and a live optimum-velocity range — computed entirely in your browser.
 
-## Features / 功能特性
+<p align="center"><img src="./assets/readme/section-proof.svg" width="100%" alt="01 实际界面 · See it in action"></p>
 
-- **Circular Capillary & Rectangular MEMS Channels / 圆形毛细管与矩形 MEMS 柱双模式**：支持一键切换圆形毛细管柱与矩形截面 MEMS 气相色谱芯片（输入通道宽度 $w$、刻蚀深度 $h$ 与四壁均匀涂敷膜厚 $d_f$），采用二维泊松方程精确级数渗透率 $K$ 与真实截面积 $A = w_{\text{eff}} h_{\text{eff}}$ 原生求解，并自动展示等效圆管内径 $d_{\text{eq}}$、深宽比 $h/w$ 与表压流量比 $P_g / Q$（NTP/STP 双口径）。
-- **6 Carrier Gases / 6 种载气**：He、H₂、N₂、Ar/CH₄ (95:5)、Ar、Air，带最佳线速度区间可视化指示与当前柱温动态黏度显示。
-- **Explicit Lock + Smart Coupling / 显式锁定与三向联动**：进样口表压 ↔ 出口流量 ↔ 平均线速度实时双向计算；编辑任意一项自动锁定该项，也可手动点击锁图标切换，避免修改柱温时数值“乱跳”。
-- **Outlet Modes & Units / 出口压力与单位**：支持 `psi` / `kPa` / `bar` 无漂移切换，支持 `1 Atm`、`Vacuum`（GC-MS 真空无奇异点解）、`Other` 自定义绝对出口压力。
-- **Complete Auxiliary Modules / 完整辅助模块**：
-  - Holdup (dead) time / 保持时间（死时间）
-  - Split vent flow ↔ Split ratio bidirectional lock / 分流出口流量 ↔ 分流比双向联动
-  - Inlet liner actual volumetric flow / 进样口衬管实际体积流量
-  - Suggested splitless purge time (`2×` liner volume sweep) / 建议不分流吹扫时间
-- **Dual NTP / STP Side-by-Side Comparison / 双标况同屏对照编辑**：所有标况体积流量（柱出口流量、分流出口流量、总流量）同时展示 **NTP (`25 °C, 101.325 kPa`, `mL/min`)** 与 **STP (`0 °C, 101.325 kPa`, `sccm`)**，分别对应 **GC Calculators** 与常见实验 **MFC** 标定口径。柱出口与分流出口均提供双可编辑输入框，输入任意一个即实时换算另一个并保持物理摩尔流量一致，无需来回切换。
-- **Altitude Ambient Pressure / 当地大气压微调**：高级设置支持调整当地环境大气压（海平面 `101.325 kPa` / 高原 `85.0 kPa`）。
-- **Presets & Shareable URL / 柱规格预设与链接分享**：内置 6 种常用毛细管柱规格快捷预设，完整状态同步至 URL 查询参数，一键复制分享链接。
-- **Bilingual & Responsive / 双语响应式**：简体中文 / English 一键切换，兼容桌面双栏与移动端单栏操作。
+<p align="center"><img src="./assets/readme/showcase.webp" width="100%" alt="界面截图：左为圆形毛细管模式的载气、最佳线速度仪表与参数汇总；右上为 MEMS 芯片 PoraPLOT U 模式；右下为导出的 PPT 参数汇总 PNG"></p>
 
-## Physical Models / 物理模型与参考条件
+- **三向联动**：进样口表压 ↔ 出口流量 ↔ 平均线速度，编辑哪项就锁定哪项，改柱温时数值不乱跳。
+- **动态最佳线速度**：6 种载气的推荐范围随柱长、截面、固定相、膜厚、柱温和出口压力实时更新。
+- **PPT 参数汇总**：载气、柱温、表压、流量、柱长、截面、膜厚等 9 项可拖拽排序，一键复制或保存 3× 白底 PNG。
+
+<p align="center"><img src="./assets/readme/section-how.svg" width="100%" alt="02 计算原理 · How it works"></p>
+
+<p align="center"><img src="./assets/readme/workflow.svg" width="100%" alt="流程：载气、柱温、出口、圆管或 MEMS 几何与固定相 → 可压缩 Poiseuille 流动与 Golay–Giddings 板高模型 → 三向联动、最佳线速度仪表、PPT 汇总 PNG 与分享链接"></p>
+
+1. **气路**：统一可压缩 Poiseuille 方程；圆管 $K = d^2/32$，矩形通道用 20 项级数精确渗透率并给出等效圆管内径；真空出口（GC-MS）无奇异点。
+2. **最佳线速度**：可压缩 Golay–Giddings 板高方程；圆管用 Golay 气相传质项，矩形通道用 2D 色散模型；固定相可选 CP-Sil 5 CB（PDMS 液膜）或 PoraPLOT U（多孔层扩散 + 吸附动力学）。推荐范围取低速侧 $H \le 1.04\,H_{\min}$、高速侧 $H \le 1.10\,H_{\min}$。
+3. **双标况**：NTP（25 °C，GC Calculators 口径）与 STP（0 °C，MFC sccm）同屏双向换算。
+
+| 示例条件 | ū_opt | 推荐范围 |
+| --- | ---: | ---: |
+| He · 30 m × 0.25 mm × 0.25 µm CP-Sil 5 CB · 100 °C · 常压 | 32.8 cm/s | 27–44 cm/s |
+| 同上 · 真空出口（GC-MS） | 42.6 cm/s | 37–53 cm/s |
+| He · 4 m × 73 × 500 µm MEMS · 1.8 µm CP-Sil 5 CB · 60 °C | 30.6 cm/s | 24–45 cm/s |
+| He · 25 m × 0.25 mm × 8 µm PoraPLOT U · 60 °C | 28.8 cm/s | 23–42 cm/s |
+
+> 最佳线速度使用代表性探针标定（CP-Sil 5 CB：正癸烷，$k = 5$；PoraPLOT U：轻极性组分，$k = 4$），用于比较趋势与选择工作点，不代表某一具体组分的精确值。
+
+<p align="center"><img src="./assets/readme/section-start.svg" width="100%" alt="03 开始使用 · Get started"></p>
+
+**直接使用**：打开 <https://sztuopenhardware.github.io/gc-flow-calculator/>，所有参数会同步到地址栏，复制链接即可分享同一工况。
+
+**本地开发**：
+
+```bash
+npm install     # Install dependencies / 安装依赖
+npm test        # Run Vitest unit tests / 运行单元测试
+npm run dev     # Start local Vite dev server / 启动本地开发服务器
+npm run build   # Type-check and build dist/ / 类型检查并构建
+```
+
+## 功能一览 · Features
+
+- 圆形毛细管 / 矩形 MEMS 双模式：输入 $w$、$h$、$d_f$，显示有效截面、等效圆管内径 $d_{\text{eq}}$、深宽比与表压流量比
+- 6 种载气：He、H₂、N₂、Ar/CH₄ (95:5)、Ar、Air，显示柱温下动态黏度
+- 固定相 CP-Sil 5 CB / PoraPLOT U，按材质分别记忆膜厚（0–10 µm / 0–25 µm）
+- 出口 1 Atm / 真空 / 自定义绝压；`psi` / `kPa` / `bar` 无漂移切换；当地大气压微调
+- 死时间、分流比 ↔ 分流流量、衬管实际流量、建议不分流吹扫时间（2× 衬管容积）
+- 预设：6 种毛细管柱 + 5 种 MEMS 芯片；完整状态写入 URL（含固定相 `sp=ppu`）
+- 中英双语；键盘、读屏、高对比度与减少动效适配
+
+## 物理模型 · Physical models
+
+<details>
+<summary>展开公式 / Show equations</summary>
 
 - **Unified Compressible Poiseuille Flow**:
   $$F_{\text{ref}} = \frac{K A \, (P_i^2 - P_o^2)}{2 \, \eta(T_c) \, L \, P_{\text{ref}}} \cdot \frac{T_{\text{ref}}}{T_c}$$
@@ -42,24 +81,23 @@ An open-source, clean-room web calculator for capillary gas chromatography (GC) 
 - **Inlet Liner Flow & Purge Time**:
   - Ideal gas conversion from $(T_{\text{ref}}, P_{\text{ref}})$ to $(T_{\text{inlet}}, P_i)$
   - Suggested splitless purge time: $t_{\text{purge}} = 2 \times V_{\text{liner}} / F_{\text{col,inlet}}$
+- **Compressible Golay–Giddings**:
+  $$H(\Delta p) = f_1\left[\frac{2}{w} + f_{\text{geo}}(k)\,L_c^2\,w\right] + C_s\,\bar{u}$$
+  with $w = \frac{K}{2\eta L D_{m,1\text{atm}} P_{\text{atm}}}\,\Delta p\,(P_i + P_o)$, circular $f_{\text{circ}} = \frac{1 + 6k + 11k^2}{96(1+k)^2}$ ($L_c = d_{\text{eff}}$), rectangular $f_{\text{rect}}(\alpha, k)$ (Poppe 2D, $L_c = \min(w_{\text{eff}}, h_{\text{eff}})$).
+- **Stationary-Phase Mass Transfer**:
+  $$C_{s,\text{PDMS}} = g(k)\frac{d_f^2}{D_s(T)}, \qquad C_{s,\text{PLOT}} = g(k)\frac{d_f^2}{D_{\text{pore}}(T)} + \frac{2k}{(1+k)^2}\,t_{\text{ads}}(T), \qquad g(k) = \frac{2k}{3(1+k)^2}$$
+- **Gas Diffusivity**: Fuller–Schettler–Giddings correlation; Ar/CH₄ (95:5) combined via Blanc's law.
 
-> **Disclaimer / 免责声明**: This project is an independent clean-room implementation based purely on published literature and NIST gas-property correlations. It contains no proprietary code, libraries, databases, or trademarks from any instrument vendor. Results may differ by ~1% from commercial desktop calculators due to minor differences in viscosity correlation fits.
+</details>
 
-## Local Development / 本地开发
+## 部署 · Deploy
 
-```bash
-npm install
-npm test        # Run Vitest unit tests
-npm run dev     # Start local Vite dev server
-npm run build   # Type-check and build production bundle to dist/
-```
+1. 仓库：[`sztuopenhardware/gc-flow-calculator`](https://github.com/sztuopenhardware/gc-flow-calculator)（默认分支 `main`）。
+2. 在 **Settings → Pages → Build and deployment → Source** 中选择 **GitHub Actions**。
+3. 推送到 `main` 后，`.github/workflows/deploy.yml` 会自动运行 `npm ci`、`npm test`、`npm run build`，并将 `dist/` 部署到 GitHub Pages。
 
-## Deploy to GitHub Pages / 部署至 GitHub Pages
+## 免责声明与许可 · Disclaimer & License
 
-1. Repository: [`sztuopenhardware/gc-flow-calculator`](https://github.com/sztuopenhardware/gc-flow-calculator) (default branch `main`).
-2. In repository settings: **Settings → Pages → Build and deployment → Source → GitHub Actions**.
-3. The included workflow `.github/workflows/deploy.yml` automatically runs `npm ci`, `npm test`, `npm run build`, and deploys `dist/` to [`https://sztuopenhardware.github.io/gc-flow-calculator/`](https://sztuopenhardware.github.io/gc-flow-calculator/) on every push to `main`.
-
-## License
+This project is an independent clean-room implementation based purely on published literature and NIST gas-property correlations. It contains no proprietary code, libraries, databases, or trademarks from any instrument vendor. Results may differ by ~1% from commercial desktop calculators due to minor differences in viscosity correlation fits.
 
 [MIT](./LICENSE)

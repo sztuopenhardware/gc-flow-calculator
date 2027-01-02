@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="120" viewBox="0 0 1200 120"
+     role="img" aria-labelledby="sec-03-title sec-03-desc">
+  <title id="sec-03-title">03 开始使用 · Get started</title>
+  <desc id="sec-03-desc">章节标题：开始使用（Get started）</desc>
+
+  <rect x="1" y="1" width="1198" height="118" rx="20" fill="#F4F6F6" stroke="#DCE3EE" stroke-width="2"/>
+  <rect x="26" y="34" width="6" height="52" rx="3" fill="#0021A5"/>
+
+  <text x="56" y="75" font-family="ui-monospace, Cascadia Mono, Consolas, Menlo, monospace" font-size="24" font-weight="800" fill="#0021A5">03</text>
+  <text x="108" y="75" font-family="Segoe UI, PingFang SC, Microsoft YaHei, -apple-system, BlinkMacSystemFont, sans-serif" font-size="40" font-weight="800" fill="#1A2333">开始使用</text>
+  <text x="312" y="73" font-family="Segoe UI, PingFang SC, Microsoft YaHei, -apple-system, BlinkMacSystemFont, sans-serif" font-size="26" font-weight="600" fill="#6C727F">· Get started</text>
+
+  <!-- Mini H-u Motif -->
+  <g aria-hidden="true">
+    <rect x="1031.5" y="26" width="35.5" height="68" rx="4" fill="#22884C" fill-opacity="0.18"/>
+    <line x1="996" y1="94" x2="1142" y2="94" stroke="#C7C9C8" stroke-width="2"/>
+    <path d="M996.6,26.0 L998.6,26.0 L1000.7,26.0 L1003.1,26.0 L1005.6,26.0 L1008.4,30.7 L1011.5,42.7 L1014.8,53.0 L1018.4,61.8 L1022.3,69.1 L1026.5,74.9 L1031.1,79.2 L1036.1,82.1 L1041.5,83.4 L1047.3,83.2 L1053.7,81.3 L1060.5,77.6 L1068.0,72.1 L1076.0,64.3 L1084.7,54.3 L1094.2,41.5 L1104.4,26.0 L1115.5,26.0 L1127.5,26.0 L1140.5,26.0" fill="none" stroke="#0021A5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="1043.6" y1="83.5" x2="1043.6" y2="94" stroke="#22884C" stroke-width="2.2"/>
+    <circle cx="1043.6" cy="83.5" r="4.5" fill="#22884C" stroke="#F4F6F6" stroke-width="2"/>
+  </g>
+</svg>
